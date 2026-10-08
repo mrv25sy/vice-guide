@@ -20,8 +20,9 @@ export const Route = createFileRoute("/")({
 });
 
 function Index() {
+  const v = useCatalogVersion();
   return (
-    <>
+    <div key={v} className="contents">
       <Hero />
       <DropsSection />
       <SinglesSection />
