@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { zodValidator, fallback } from "@tanstack/zod-adapter";
 import { z } from "zod";
-import { products, type Product } from "@/data/products";
+import { products, useCatalogVersion, type Product } from "@/data/products";
 import { ProductCard } from "@/components/site/Sections";
 
 const FILTERS: { id: string; label: string; test: (p: Product) => boolean }[] = [

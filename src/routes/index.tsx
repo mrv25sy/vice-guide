@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useCatalogVersion } from "@/data/products";
 import { Hero } from "@/components/site/Hero";
 import { DropsSection, SinglesSection, BundlesSection, CommunitySection } from "@/components/site/Sections";
 
@@ -28,6 +29,6 @@ function Index() {
       <SinglesSection />
       <BundlesSection />
       <CommunitySection />
-    </>
+    </div>
   );
 }
