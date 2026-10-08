@@ -7,6 +7,7 @@ const HISTORY_KEY = "vice-order-history";
 const loadHistory = (): PastOrder[] => { try { return JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]"); } catch { return []; } };
 const saveHistory = (h: PastOrder[]) => localStorage.setItem(HISTORY_KEY, JSON.stringify(h.slice(0, 50)));
 import { bundles, getProduct, loadCatalog } from "@/data/products";
+import { supabase } from "@/integrations/supabase/client";
 import {
   cart, GOVERNORATES, initCart, lineTotal, loadCustomer, saveCustomer, useCart,
   emptyCustomer, type CartLine, type Customer,
@@ -84,6 +85,11 @@ export function CartDrawer() {
     window.open(`https://wa.me/${PHONE_NUMBER.replace(/\D/g, "")}?text=${encodeURIComponent(text)}`, "_blank", "noopener");
     setSentNote("WhatsApp opened with your order — send your payment receipt there so we can confirm it.");
     const items = s.lines.map((l) => l.kind === "bundle" ? `${bundles.find((b) => b.id === l.bundleId)?.name ?? "Bundle"} × ${l.qty}` : `${getProduct(l.pieces[0]?.productId ?? "")?.name} (${l.pieces[0]?.size}) × ${l.qty}`);
+    void supabase.from("orders").insert({
+      order_code: id, name: form.name.trim(), phone: form.phone.trim(), governorate: form.governorate,
+      address: form.address.trim(), notes: form.notes.trim() || null, total: subtotal,
+      items: s.lines.map((l) => ({ kind: l.kind, bundleId: l.bundleId ?? null, qty: l.qty, unitPrice: l.unitPrice, pieces: l.pieces.map((pc) => ({ ...pc, name: getProduct(pc.productId)?.name ?? pc.productId })) })),
+    }).then(({ error }) => { if (error) console.error("Order save failed", error.message); });
     const next = [{ id, date: new Date().toISOString(), total: subtotal, items, status: "Paid — awaiting confirmation" }, ...history];
     setHistory(next); saveHistory(next);
     cart.clearAfterOrder();

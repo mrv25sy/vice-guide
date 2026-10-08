@@ -2,7 +2,7 @@ import { useState } from "react";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { CURRENCY, INSTAGRAM_URL, ORDERING_ENABLED, WHATSAPP_CHANNEL_URL } from "@/config";
 import { cart } from "@/lib/cart";
-import { getProduct, products } from "@/data/products";
+import { getProduct, loadCatalog, products } from "@/data/products";
 import { ProductCard } from "@/components/site/Sections";
 import { NotFoundView } from "@/components/site/NotFoundView";
 
@@ -18,7 +18,8 @@ const SIZE_CHART = [
 ];
 
 export const Route = createFileRoute("/product/$id")({
-  loader: ({ params }) => {
+  loader: async ({ params }) => {
+    await loadCatalog();
     const product = getProduct(params.id);
     if (!product) throw notFound();
     return { product };

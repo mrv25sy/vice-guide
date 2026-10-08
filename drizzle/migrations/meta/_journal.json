@@ -15,6 +15,13 @@
       "when": 1791483622428,
       "tag": "0001_noop_check",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1791484372471,
+      "tag": "0002_store_setup",
+      "breakpoints": true
     }
   ]
 }

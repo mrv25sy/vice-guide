@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useCatalogVersion } from "@/data/products";
 import { Hero } from "@/components/site/Hero";
 import { DropsSection, SinglesSection, BundlesSection, CommunitySection } from "@/components/site/Sections";
 
@@ -20,13 +21,14 @@ export const Route = createFileRoute("/")({
 });
 
 function Index() {
+  const v = useCatalogVersion();
   return (
-    <>
+    <div key={v} className="contents">
       <Hero />
       <DropsSection />
       <SinglesSection />
       <BundlesSection />
       <CommunitySection />
-    </>
+    </div>
   );
 }
