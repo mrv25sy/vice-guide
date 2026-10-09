@@ -121,7 +121,7 @@ function Dashboard({ email }: { email: string }) {
       </div>
       {tab === "products" && <ProductsTab key={rk} />}
       {tab === "bundles" && <BundlesTab key={rk} />}
-      {tab === "orders" && <OrdersTab key={rk} />
+      {tab === "orders" && <OrdersTab key={rk} />}
     </div>
   );
 }
