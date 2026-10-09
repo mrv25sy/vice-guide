@@ -103,12 +103,14 @@ type OrderRow = { id: string; order_code: string; name: string; phone: string; g
 
 function Dashboard({ email }: { email: string }) {
   const [tab, setTab] = useState<"products" | "bundles" | "orders">("orders");
+  const [rk, setRk] = useState(0);
   return (
     <div className="mx-auto max-w-6xl px-5 py-12">
       <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
         <h1 className="font-display text-4xl font-semibold uppercase">Admin</h1>
         <div className="flex items-center gap-4">
           <span className="text-xs text-muted-foreground">{email}</span>
+          <button className="btn btn-primary h-9" onClick={async () => { await loadCatalog(true); setRk((k) => k + 1); }}>↻ Refresh</button>
           <button className="btn btn-ghost h-9" onClick={() => supabase.auth.signOut()}>Sign out</button>
         </div>
       </div>
@@ -117,9 +119,9 @@ function Dashboard({ email }: { email: string }) {
           <button key={t} onClick={() => setTab(t)} className={`nav-link -mb-px border-b-2 px-4 py-3 ${tab === t ? "border-primary text-foreground" : "border-transparent"}`}>{t === "products" ? "Designs" : t}</button>
         ))}
       </div>
-      {tab === "products" && <ProductsTab />}
-      {tab === "bundles" && <BundlesTab />}
-      {tab === "orders" && <OrdersTab />}
+      {tab === "products" && <ProductsTab key={rk} />}
+      {tab === "bundles" && <BundlesTab key={rk} />}
+      {tab === "orders" && <OrdersTab key={rk} />
     </div>
   );
 }
@@ -232,7 +234,7 @@ function ProductForm({ initial, onDone }: { initial: ProductRow; onDone: () => v
       </div>
       {err && <p className="text-sm text-primary">{err}</p>}
       <div className="flex gap-3">
-        <button disabled={busy} onClick={save} className="btn btn-primary">{busy ? "Working…" : "Save"}</button>
+        <button disabled={busy} onClick={save} className="btn btn-primary">{busy ? "Saving…" : "Save changes"}</button>
         <button onClick={onDone} className="btn btn-ghost">Cancel</button>
       </div>
     </div>
@@ -306,29 +308,47 @@ const STATUSES = ["Pending", "Confirmed", "Shipped", "Delivered"];
 function OrdersTab() {
   const [rows, setRows] = useState<OrderRow[]>([]);
   const [filter, setFilter] = useState("All");
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const [busy, setBusy] = useState(false);
+  const [updated, setUpdated] = useState("");
+  const [savedId, setSavedId] = useState("");
   const load = async () => {
+    setBusy(true);
     const { data } = await supabase.from("orders").select("*").order("created_at", { ascending: false });
     setRows((data ?? []) as OrderRow[]);
+    setUpdated(new Date().toLocaleTimeString());
+    setBusy(false);
   };
   useEffect(() => { load(); }, []);
-  const setStatus = async (o: OrderRow, status: string) => { await supabase.from("orders").update({ status }).eq("id", o.id); load(); };
   const norm = (s: string) => s.charAt(0).toUpperCase() + s.slice(1).toLowerCase();
+  const saveStatus = async (o: OrderRow) => {
+    const status = drafts[o.id];
+    if (!status) return;
+    const { error } = await supabase.from("orders").update({ status }).eq("id", o.id);
+    if (error) return alert(error.message);
+    setDrafts((d) => { const n = { ...d }; delete n[o.id]; return n; });
+    setSavedId(o.id); setTimeout(() => setSavedId(""), 2000);
+    load();
+  };
   const shown = filter === "All" ? rows : rows.filter((o) => norm(o.status) === filter);
 
   return (
     <div>
-      <div className="mb-6 flex flex-wrap gap-2">
+      <div className="mb-6 flex flex-wrap items-center gap-2">
         {["All", ...STATUSES].map((s) => (
           <button key={s} onClick={() => setFilter(s)} className={`btn h-9 px-3 text-[10px] ${filter === s ? "btn-primary" : "btn-ghost"}`}>
             {s} ({s === "All" ? rows.length : rows.filter((o) => norm(o.status) === s).length})
           </button>
         ))}
-        <button onClick={load} className="btn btn-ghost h-9 px-3 text-[10px]">Refresh</button>
+        <button onClick={load} disabled={busy} className="btn btn-primary h-9 px-3 text-[10px]">{busy ? "Refreshing…" : "↻ Refresh orders"}</button>
+        {updated && <span className="text-xs text-muted-foreground">Last checked {updated}</span>}
       </div>
       {shown.length === 0 && <p className="text-sm text-muted-foreground">No orders yet.</p>}
       <div className="grid gap-3">
         {shown.map((o) => {
           const items = Array.isArray(o.items) ? (o.items as { kind: string; qty: number; unitPrice: number; pieces: { name: string; size: string; color: string }[] }[]) : [];
+          const current = drafts[o.id] ?? norm(o.status);
+          const dirty = drafts[o.id] && drafts[o.id] !== norm(o.status);
           return (
             <div key={o.id} className="glass border border-border p-4">
               <div className="flex flex-wrap items-start justify-between gap-3">
@@ -336,9 +356,13 @@ function OrdersTab() {
                   <p className="font-display text-lg font-semibold">{o.order_code} · ${o.total}</p>
                   <p className="text-xs text-muted-foreground">{new Date(o.created_at).toLocaleString()}</p>
                 </div>
-                <select value={norm(o.status)} onChange={(e) => setStatus(o, e.target.value)} className="h-9 border border-border bg-background px-2 text-sm">
+                <div className="flex items-center gap-2">
+                <select value={current} onChange={(e) => setDrafts((d) => ({ ...d, [o.id]: e.target.value }))} className="h-9 border border-border bg-background px-2 text-sm">
                   {STATUSES.map((s) => <option key={s}>{s}</option>)}
                 </select>
+                {dirty && <button onClick={() => saveStatus(o)} className="btn btn-primary h-9 px-3 text-[10px]">Save</button>}
+                {savedId === o.id && <span className="text-xs text-primary">Saved ✓</span>}
+                </div>
               </div>
               <div className="mt-3 grid gap-1 text-sm sm:grid-cols-2">
                 <p><span className="text-muted-foreground">Name:</span> {o.name}</p>
