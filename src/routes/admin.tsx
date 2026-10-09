@@ -312,14 +312,15 @@ function OrdersTab() {
   };
   useEffect(() => { load(); }, []);
   const setStatus = async (o: OrderRow, status: string) => { await supabase.from("orders").update({ status }).eq("id", o.id); load(); };
-  const shown = filter === "All" ? rows : rows.filter((o) => o.status === filter);
+  const norm = (s: string) => s.charAt(0).toUpperCase() + s.slice(1).toLowerCase();
+  const shown = filter === "All" ? rows : rows.filter((o) => norm(o.status) === filter);
 
   return (
     <div>
       <div className="mb-6 flex flex-wrap gap-2">
         {["All", ...STATUSES].map((s) => (
           <button key={s} onClick={() => setFilter(s)} className={`btn h-9 px-3 text-[10px] ${filter === s ? "btn-primary" : "btn-ghost"}`}>
-            {s} ({s === "All" ? rows.length : rows.filter((o) => o.status === s).length})
+            {s} ({s === "All" ? rows.length : rows.filter((o) => norm(o.status) === s).length})
           </button>
         ))}
         <button onClick={load} className="btn btn-ghost h-9 px-3 text-[10px]">Refresh</button>
@@ -335,7 +336,7 @@ function OrdersTab() {
                   <p className="font-display text-lg font-semibold">{o.order_code} · ${o.total}</p>
                   <p className="text-xs text-muted-foreground">{new Date(o.created_at).toLocaleString()}</p>
                 </div>
-                <select value={o.status} onChange={(e) => setStatus(o, e.target.value)} className="h-9 border border-border bg-background px-2 text-sm">
+                <select value={norm(o.status)} onChange={(e) => setStatus(o, e.target.value)} className="h-9 border border-border bg-background px-2 text-sm">
                   {STATUSES.map((s) => <option key={s}>{s}</option>)}
                 </select>
               </div>

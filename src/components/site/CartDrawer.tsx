@@ -86,7 +86,7 @@ export function CartDrawer() {
     setSentNote("WhatsApp opened with your order — send your payment receipt there so we can confirm it.");
     const items = s.lines.map((l) => l.kind === "bundle" ? `${bundles.find((b) => b.id === l.bundleId)?.name ?? "Bundle"} × ${l.qty}` : `${getProduct(l.pieces[0]?.productId ?? "")?.name} (${l.pieces[0]?.size}) × ${l.qty}`);
     void supabase.from("orders").insert({
-      order_code: id, name: form.name.trim(), phone: form.phone.trim(), governorate: form.governorate,
+      order_code: id, status: "Pending", name: form.name.trim(), phone: form.phone.trim(), governorate: form.governorate,
       address: form.address.trim(), notes: form.notes.trim() || null, total: subtotal,
       items: s.lines.map((l) => ({ kind: l.kind, bundleId: l.bundleId ?? null, qty: l.qty, unitPrice: l.unitPrice, pieces: l.pieces.map((pc) => ({ ...pc, name: getProduct(pc.productId)?.name ?? pc.productId })) })),
     }).then(({ error }) => { if (error) console.error("Order save failed", error.message); });
