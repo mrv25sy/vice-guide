@@ -1,5 +1,5 @@
-import red from "@/assets/vice-logo-red-upload.png.asset.json";
-import white from "@/assets/vice-logo-white-upload.png.asset.json";
+import red from "@/assets/vice-logo-red.png.asset.json";
+import white from "@/assets/vice-logo-white.png.asset.json";
 import { cn } from "@/lib/utils";
 
 /** Uses the supplied logo silhouettes with transparent backgrounds. */
