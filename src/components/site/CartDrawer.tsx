@@ -20,8 +20,9 @@ const PHONE_RE = /^\+?[0-9\s-]{9,15}$/;
 // Customer-facing order card look per status (light background, colored mark, clear message).
 const CARD: Record<string, { box: string; dot: string; icon: string; text: string }> = {
   Pending: { box: "border-yellow-400 bg-yellow-100 text-yellow-950", dot: "bg-yellow-400 text-yellow-950", icon: "🕒", text: "Please wait for your order to be confirmed." },
-  Confirmed: { box: "border-blue-400 bg-blue-100 text-blue-950", dot: "bg-blue-500 text-white", icon: "⟳", text: "Confirmed — we're preparing your order." },
-  Processing: { box: "border-blue-400 bg-blue-100 text-blue-950", dot: "bg-blue-500 text-white", icon: "⟳", text: "Confirmed — we're preparing your order." },
+  Confirmed: { box: "border-sky-400 bg-sky-100 text-sky-950", dot: "bg-sky-600 text-white", icon: "✓", text: "Your order is confirmed. We'll start preparing it soon." },
+  Processing: { box: "border-blue-400 bg-blue-100 text-blue-950", dot: "bg-blue-500 text-white", icon: "⟳", text: "We're preparing your order." },
+  Missing: { box: "border-neutral-400 bg-neutral-100 text-neutral-900", dot: "bg-neutral-500 text-white", icon: "?", text: "We couldn't find this order in our system. Contact us on WhatsApp with your order number." },
   Shipped: { box: "border-emerald-400 bg-emerald-50 text-emerald-950", dot: "bg-emerald-600 text-white", icon: "🚚", text: "Your order is on its way." },
   Completed: { box: "border-green-400 bg-green-100 text-green-950", dot: "bg-green-600 text-white", icon: "✓", text: "Delivered. Thanks for riding with Vice!" },
   Declined: { box: "border-red-400 bg-red-100 text-red-950", dot: "bg-red-600 text-white", icon: "✕", text: "This order was declined. Contact us on WhatsApp." },
@@ -67,6 +68,7 @@ export function CartDrawer() {
   const [checkedAt, setCheckedAt] = useState("");
   const [statusErr, setStatusErr] = useState("");
 
+  const [checked, setChecked] = useState(false);
   const refreshStatuses = useCallback(() => {
     if (!history.length) return Promise.resolve();
     setRefreshing(true);
@@ -74,15 +76,22 @@ export function CartDrawer() {
     return (supabase.rpc as any)("order_statuses", { codes: history.map((o) => o.id) })
       .then(({ data, error }: { data: { order_code: string; status: string }[] | null; error: unknown }) => {
         if (error) { setStatusErr("Couldn't check your order status right now. Please try again."); return; }
-        if (data) setLive(Object.fromEntries(data.map((r) => [r.order_code, normStatus(r.status)])));
+        setLive(Object.fromEntries((data ?? []).map((r) => [r.order_code, normStatus(r.status)])));
+        setChecked(true);
         setCheckedAt(new Date().toLocaleTimeString());
-      })
+      }, () => setStatusErr("Couldn't check your order status right now. Please try again."))
       .finally(() => setRefreshing(false));
   }, [history]);
 
+  // Check on load, whenever the drawer or "My orders" opens, every 15s while it's open, and when the tab regains focus.
+  useEffect(() => { void refreshStatuses(); }, [refreshStatuses]);
   useEffect(() => {
     if (!s.open || !history.length) return;
     void refreshStatuses();
+    const t = setInterval(() => void refreshStatuses(), 15000);
+    const onFocus = () => void refreshStatuses();
+    window.addEventListener("focus", onFocus);
+    return () => { clearInterval(t); window.removeEventListener("focus", onFocus); };
   }, [s.open, step, refreshStatuses]);
   useEffect(() => {
     if (!s.open) return;
