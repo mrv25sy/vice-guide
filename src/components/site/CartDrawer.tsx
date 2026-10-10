@@ -163,10 +163,14 @@ export function CartDrawer() {
     setBusy(false);
   };
 
-  const cancelOrder = (id: string) => {
+  const cancelOrder = async (id: string) => {
+    setCancelId("");
+    const { error } = await (supabase.rpc as any)("cancel_order", { code: id });
+    if (error) { setStatusErr("Couldn't cancel this order right now. Please try again."); return; }
     const next = history.map((o) => (o.id === id ? { ...o, status: "Canceled" } : o));
-    setHistory(next); saveHistory(next); setCancelId("");
-    void (supabase.rpc as any)("cancel_order", { code: id }).then(() => {}, () => {});
+    setHistory(next); saveHistory(next);
+    setLive((l) => ({ ...l, [id]: "Canceled" }));
+    void refreshStatuses();
   };
 
   return (
@@ -237,15 +241,16 @@ export function CartDrawer() {
               {history.length === 0 ? <p className="text-sm text-muted-foreground">No orders yet.</p> : (
                 <ul className="space-y-3">
                   {history.map((o) => {
-                    const st = live[o.id] === "Archived" ? "Pending" : live[o.id] ?? (o.status === "Canceled" ? "Canceled" : "Pending");
-                    const canCancel = !["Canceled", "Declined", "Shipped", "Completed"].includes(st);
+                    const fromDb = live[o.id];
+                    const st = fromDb === "Archived" ? "Pending" : fromDb ?? (checked ? "Missing" : o.status === "Canceled" ? "Canceled" : "Pending");
+                    const canCancel = st === "Pending";
                     return (
                     <li key={o.id + o.date} className={`rounded-md border p-4 ${(CARD[st] ?? CARD["Pending"]!).box}`}>
                       <div className="flex justify-between text-sm font-semibold"><span>{o.id}</span><span>{money(o.total)}</span></div>
                       <p className="text-xs opacity-70">{new Date(o.date).toLocaleString()}</p>
                       <div className="mt-2 flex items-center gap-2">
                         <span className={`grid h-7 w-7 place-items-center rounded-full text-sm ${(CARD[st] ?? CARD["Pending"]!).dot}`}>{(CARD[st] ?? CARD["Pending"]!).icon}</span>
-                        <span className="text-sm font-bold uppercase tracking-widest">{st === "Confirmed" ? "Processing" : st}</span>
+                        <span className="text-sm font-bold uppercase tracking-widest">{st === "Missing" ? "Not found" : st}</span>
                       </div>
                       <p className="mt-1 text-xs font-medium">{(CARD[st] ?? CARD["Pending"]!).text}</p>
                       <ul className="mt-2 text-xs">{o.items.map((it, i) => <li key={i}>• {it}</li>)}</ul>
