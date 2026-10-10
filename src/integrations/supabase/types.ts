@@ -90,15 +90,12 @@ export type Database = {
           colors: Json
           coming_soon: boolean
           created_at: string
-          description: string | null
-          details: Json
           drop_name: string | null
           id: string
           images: string[]
           in_stock: boolean
           name: string
           price: number
-          sale_price: number | null
           sizes: string[]
           sort: number
           type: string
@@ -109,15 +106,12 @@ export type Database = {
           colors?: Json
           coming_soon?: boolean
           created_at?: string
-          description?: string | null
-          details?: Json
           drop_name?: string | null
           id: string
           images?: string[]
           in_stock?: boolean
           name: string
           price?: number
-          sale_price?: number | null
           sizes?: string[]
           sort?: number
           type?: string
@@ -128,15 +122,12 @@ export type Database = {
           colors?: Json
           coming_soon?: boolean
           created_at?: string
-          description?: string | null
-          details?: Json
           drop_name?: string | null
           id?: string
           images?: string[]
           in_stock?: boolean
           name?: string
           price?: number
-          sale_price?: number | null
           sizes?: string[]
           sort?: number
           type?: string
