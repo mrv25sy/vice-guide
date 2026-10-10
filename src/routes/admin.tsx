@@ -377,7 +377,7 @@ function BundlesTab() {
   );
 }
 
-const STATUSES = ORDER_STATUSES;
+const STATUSES = ORDER_STATUSES.filter((s) => s !== "Canceled");
 
 function OrdersTab() {
   const [rows, setRows] = useState<OrderRow[]>([]);
@@ -422,7 +422,7 @@ function OrdersTab() {
   return (
     <div>
       <div className="mb-6 flex flex-wrap items-center gap-2">
-        {["All", ...STATUSES, "Archived"].map((s) => (
+        {["All", ...STATUSES, "Canceled", "Archived"].map((s) => (
           <button key={s} onClick={() => setFilter(s)} className={`btn h-9 px-3 text-[10px] ${filter === s ? "btn-primary" : "btn-ghost"}`}>
             {s === "Canceled" ? "Canceled by customer" : s} ({s === "All" ? active.length : rows.filter((o) => norm(o.status) === s).length})
           </button>
@@ -453,6 +453,7 @@ function OrdersTab() {
                   <button onClick={() => quick(o, "Declined")} className="btn h-9 bg-red-600 px-3 text-[10px] text-white">✕ Decline</button>
                 </>}
                 <select value={current} onChange={(e) => setDrafts((d) => ({ ...d, [o.id]: e.target.value }))} className="h-9 border border-border bg-background px-2 text-sm">
+                  {current === "Canceled" && <option value="Canceled" disabled>Canceled by customer</option>}
                   {STATUSES.map((s) => <option key={s}>{s}</option>)}
                 </select>
                 {dirty && <button onClick={() => saveStatus(o)} className="btn btn-primary h-9 px-3 text-[10px]">Save</button>}
