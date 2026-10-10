@@ -20,8 +20,9 @@ const PHONE_RE = /^\+?[0-9\s-]{9,15}$/;
 // Customer-facing order card look per status (light background, colored mark, clear message).
 const CARD: Record<string, { box: string; dot: string; icon: string; text: string }> = {
   Pending: { box: "border-yellow-400 bg-yellow-100 text-yellow-950", dot: "bg-yellow-400 text-yellow-950", icon: "🕒", text: "Please wait for your order to be confirmed." },
-  Confirmed: { box: "border-blue-400 bg-blue-100 text-blue-950", dot: "bg-blue-500 text-white", icon: "⟳", text: "Confirmed — we're preparing your order." },
-  Processing: { box: "border-blue-400 bg-blue-100 text-blue-950", dot: "bg-blue-500 text-white", icon: "⟳", text: "Confirmed — we're preparing your order." },
+  Confirmed: { box: "border-sky-400 bg-sky-100 text-sky-950", dot: "bg-sky-600 text-white", icon: "✓", text: "Your order is confirmed. We'll start preparing it soon." },
+  Processing: { box: "border-blue-400 bg-blue-100 text-blue-950", dot: "bg-blue-500 text-white", icon: "⟳", text: "We're preparing your order." },
+  Missing: { box: "border-neutral-400 bg-neutral-100 text-neutral-900", dot: "bg-neutral-500 text-white", icon: "?", text: "We couldn't find this order in our system. Contact us on WhatsApp with your order number." },
   Shipped: { box: "border-emerald-400 bg-emerald-50 text-emerald-950", dot: "bg-emerald-600 text-white", icon: "🚚", text: "Your order is on its way." },
   Completed: { box: "border-green-400 bg-green-100 text-green-950", dot: "bg-green-600 text-white", icon: "✓", text: "Delivered. Thanks for riding with Vice!" },
   Declined: { box: "border-red-400 bg-red-100 text-red-950", dot: "bg-red-600 text-white", icon: "✕", text: "This order was declined. Contact us on WhatsApp." },
@@ -67,6 +68,7 @@ export function CartDrawer() {
   const [checkedAt, setCheckedAt] = useState("");
   const [statusErr, setStatusErr] = useState("");
 
+  const [checked, setChecked] = useState(false);
   const refreshStatuses = useCallback(() => {
     if (!history.length) return Promise.resolve();
     setRefreshing(true);
@@ -74,15 +76,22 @@ export function CartDrawer() {
     return (supabase.rpc as any)("order_statuses", { codes: history.map((o) => o.id) })
       .then(({ data, error }: { data: { order_code: string; status: string }[] | null; error: unknown }) => {
         if (error) { setStatusErr("Couldn't check your order status right now. Please try again."); return; }
-        if (data) setLive(Object.fromEntries(data.map((r) => [r.order_code, normStatus(r.status)])));
+        setLive(Object.fromEntries((data ?? []).map((r) => [r.order_code, normStatus(r.status)])));
+        setChecked(true);
         setCheckedAt(new Date().toLocaleTimeString());
-      })
+      }, () => setStatusErr("Couldn't check your order status right now. Please try again."))
       .finally(() => setRefreshing(false));
   }, [history]);
 
+  // Check on load, whenever the drawer or "My orders" opens, every 15s while it's open, and when the tab regains focus.
+  useEffect(() => { void refreshStatuses(); }, [refreshStatuses]);
   useEffect(() => {
     if (!s.open || !history.length) return;
     void refreshStatuses();
+    const t = setInterval(() => void refreshStatuses(), 15000);
+    const onFocus = () => void refreshStatuses();
+    window.addEventListener("focus", onFocus);
+    return () => { clearInterval(t); window.removeEventListener("focus", onFocus); };
   }, [s.open, step, refreshStatuses]);
   useEffect(() => {
     if (!s.open) return;
@@ -154,10 +163,14 @@ export function CartDrawer() {
     setBusy(false);
   };
 
-  const cancelOrder = (id: string) => {
+  const cancelOrder = async (id: string) => {
+    setCancelId("");
+    const { error } = await (supabase.rpc as any)("cancel_order", { code: id });
+    if (error) { setStatusErr("Couldn't cancel this order right now. Please try again."); return; }
     const next = history.map((o) => (o.id === id ? { ...o, status: "Canceled" } : o));
-    setHistory(next); saveHistory(next); setCancelId("");
-    void (supabase.rpc as any)("cancel_order", { code: id }).then(() => {}, () => {});
+    setHistory(next); saveHistory(next);
+    setLive((l) => ({ ...l, [id]: "Canceled" }));
+    void refreshStatuses();
   };
 
   return (
@@ -228,15 +241,16 @@ export function CartDrawer() {
               {history.length === 0 ? <p className="text-sm text-muted-foreground">No orders yet.</p> : (
                 <ul className="space-y-3">
                   {history.map((o) => {
-                    const st = live[o.id] === "Archived" ? "Pending" : live[o.id] ?? (o.status === "Canceled" ? "Canceled" : "Pending");
-                    const canCancel = !["Canceled", "Declined", "Shipped", "Completed"].includes(st);
+                    const fromDb = live[o.id];
+                    const st = fromDb === "Archived" ? "Pending" : fromDb ?? (checked ? "Missing" : o.status === "Canceled" ? "Canceled" : "Pending");
+                    const canCancel = st === "Pending";
                     return (
                     <li key={o.id + o.date} className={`rounded-md border p-4 ${(CARD[st] ?? CARD["Pending"]!).box}`}>
                       <div className="flex justify-between text-sm font-semibold"><span>{o.id}</span><span>{money(o.total)}</span></div>
                       <p className="text-xs opacity-70">{new Date(o.date).toLocaleString()}</p>
                       <div className="mt-2 flex items-center gap-2">
                         <span className={`grid h-7 w-7 place-items-center rounded-full text-sm ${(CARD[st] ?? CARD["Pending"]!).dot}`}>{(CARD[st] ?? CARD["Pending"]!).icon}</span>
-                        <span className="text-sm font-bold uppercase tracking-widest">{st === "Confirmed" ? "Processing" : st}</span>
+                        <span className="text-sm font-bold uppercase tracking-widest">{st === "Missing" ? "Not found" : st}</span>
                       </div>
                       <p className="mt-1 text-xs font-medium">{(CARD[st] ?? CARD["Pending"]!).text}</p>
                       <ul className="mt-2 text-xs">{o.items.map((it, i) => <li key={i}>• {it}</li>)}</ul>
