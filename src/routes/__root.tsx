@@ -69,7 +69,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "Vice — Street calls, we answer" },
       { name: "description", content: "Vice streetwear. Shipping to all Syrian governorates." },
-      { name: "theme-color", content: "#000000" },
+      { name: "theme-color", content: "#FAFAFA" },
       { property: "og:site_name", content: "Vice" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -118,7 +118,7 @@ function RootComponent() {
         </main>
         <Footer />
       </div>
-      <CartDrawer />
+      {!pathname.startsWith("/admin") && <CartDrawer />}
     </QueryClientProvider>
   );
 }

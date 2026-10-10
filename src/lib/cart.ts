@@ -1,6 +1,6 @@
 // Client-side cart store, saved in localStorage. No backend.
 import { useSyncExternalStore } from "react";
-import { bundles, getProduct, type Product } from "@/data/products";
+import { bundles, finalPrice, getProduct, type Product } from "@/data/products";
 
 export type Piece = { productId: string; color: string; size: string };
 export type CartLine = {
@@ -35,7 +35,7 @@ const uid = () => Math.random().toString(36).slice(2, 10);
 
 export function priceOf(line: Omit<CartLine, "unitPrice" | "key" | "qty">): number | null {
   if (line.kind === "bundle") return bundles.find((b) => b.id === line.bundleId)?.price ?? null;
-  return getProduct(line.pieces[0]?.productId ?? "")?.price ?? null;
+  return (() => { const p = getProduct(line.pieces[0]?.productId ?? ""); return p ? finalPrice(p) : null; })();
 }
 
 function validate(lines: CartLine[]) {
@@ -94,7 +94,7 @@ function addLine(line: Omit<CartLine, "key">) {
 export const cart = {
   addProduct(p: Product, opts: { color?: string | undefined; size?: string | undefined; qty?: number | undefined } = {}) {
     if (!available(p)) return;
-    addLine({ kind: "single", pieces: [defaultPiece(p, opts.color, opts.size)], qty: opts.qty ?? 1, unitPrice: p.price });
+    addLine({ kind: "single", pieces: [defaultPiece(p, opts.color, opts.size)], qty: opts.qty ?? 1, unitPrice: finalPrice(p) });
   },
   addBundle(bundleId: string) {
     const b = bundles.find((x) => x.id === bundleId);

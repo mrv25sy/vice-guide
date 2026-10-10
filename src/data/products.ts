@@ -14,13 +14,21 @@ export type Product = {
   images: string[];
   colors: Color[];
   sizes: string[];
-  category: "tee" | "cap" | "hoodie" | "accessory";
+  category: string;
   type: "single" | "drop";
   dropName?: string | undefined;
   inStock: boolean;
   comingSoon?: boolean;
   badge?: string | undefined;
+  description?: string | undefined;
+  details?: { label: string; value: string }[];
+  salePrice?: number | undefined;
 };
+
+/** Price the customer pays: the sale price when one is set below the regular price. */
+export const finalPrice = (p: Pick<Product, "price" | "salePrice">) =>
+  p.salePrice != null && p.salePrice < p.price ? p.salePrice : p.price;
+export const onSale = (p: Pick<Product, "price" | "salePrice">) => finalPrice(p) < p.price;
 
 const BLACK = { name: "Black", hex: "#0d0d0d" };
 const WHITE = { name: "White", hex: "#f2f2f2" };
@@ -29,7 +37,7 @@ const GREY = { name: "Washed grey", hex: "#4a4a4a" };
 const TEE_SIZES = ["S", "M", "L", "XL", "XXL"];
 const HOODIE_SIZES = ["S", "M", "L", "XL", "XXL"];
 
-export const singleCategories: { category: Product["category"]; label: string }[] = [
+export const singleCategories: { category: string; label: string }[] = [
   { category: "hoodie", label: "Hoodies" },
   { category: "tee", label: "T-shirts" },
   { category: "cap", label: "Caps" },
@@ -41,7 +49,10 @@ export const products: Product[] = [
   { id: "sakura-tee", name: "Sakura Tee", price: 27, images: [sakura], colors: [WHITE, BLACK], sizes: TEE_SIZES, category: "tee", type: "single", inStock: false },
   { id: "last-dance-tee", name: "The Last Dance Tee", price: 28, images: [lastDance], colors: [GREY, BLACK], sizes: TEE_SIZES, category: "tee", type: "single", inStock: true },
   { id: "after-midnight-hoodie", name: "After Midnight Hoodie", price: 45, images: [hoodieMidnight], colors: [BLACK, GREY], sizes: HOODIE_SIZES, category: "hoodie", type: "single", inStock: true, badge: "New" },
-  { id: "vice-script-hoodie", name: "Vice Script Hoodie", price: 48, images: [hoodieScript], colors: [GREY, BLACK], sizes: HOODIE_SIZES, category: "hoodie", type: "single", inStock: true },
+  { id: "vice-script-hoodie", name: "Vice Script Hoodie", price: 48, images: [hoodieScript], colors: [GREY, BLACK], sizes: HOODIE_SIZES, category: "hoodie", type: "single", inStock: true, salePrice: 40, description: "Charcoal hoodie with red Vice script embroidery." },
+  { id: "night-runner-hoodie", name: "Night Runner Hoodie", price: 50, images: [hoodieMidnight], colors: [BLACK], sizes: ["M", "L", "XL"], category: "hoodie", type: "single", inStock: true, comingSoon: true, description: "Oversized hoodie, arriving soon." },
+  { id: "street-signal-tee", name: "Street Signal Tee", price: 22, images: [nysc], colors: [WHITE], sizes: ["S", "M", "L", "XL"], category: "tee", type: "single", inStock: true, description: "Everyday tee with a small chest logo." },
+  { id: "crimson-dad-cap", name: "Crimson Dad Cap", price: 14, images: [cap], colors: [RED], sizes: ["One size"], category: "cap", type: "single", inStock: true, salePrice: 11, description: "Unstructured washed cap." },
   // Drop pieces
   { id: "d-soul-night", name: "Soul Night Tee", price: 30, images: [nysc], colors: [BLACK], sizes: TEE_SIZES, category: "tee", type: "drop", dropName: "Night Shift", inStock: true, badge: "Drop" },
   { id: "d-crimson-cap", name: "Crimson Script Cap", price: 18, images: [cap], colors: [BLACK, RED], sizes: ["One size"], category: "cap", type: "drop", dropName: "Night Shift", inStock: true, badge: "Drop" },
@@ -85,13 +96,15 @@ export function loadCatalog(force = false): Promise<void> {
       supabase.from("products").select("*").order("sort").order("created_at"),
       supabase.from("bundles").select("*").order("sort").order("created_at"),
     ]);
-    if (pr.error || br.error || !pr.data) return;
+    // An empty online catalog keeps the sample products below so the shop never looks blank.
+    if (pr.error || br.error || !pr.data || pr.data.length === 0) return;
     products.splice(0, products.length, ...pr.data.map((r) => ({
       id: r.id, name: r.name, price: Number(r.price),
       images: (r.images ?? []).map(resolveImage).filter(Boolean),
       colors: (r.colors as Color[]) ?? [], sizes: r.sizes ?? [],
       category: r.category as Product["category"], type: r.type as Product["type"],
       dropName: r.drop_name ?? undefined, inStock: r.in_stock, comingSoon: r.coming_soon, badge: r.badge ?? undefined,
+      description: r.description ?? undefined, details: (r.details as { label: string; value: string }[]) ?? [], salePrice: r.sale_price == null ? undefined : Number(r.sale_price),
     })));
     bundles.splice(0, bundles.length, ...(br.data ?? []).map((b) => ({ id: b.id, name: b.name, productIds: b.product_ids ?? [], price: Number(b.price) })));
     version++;

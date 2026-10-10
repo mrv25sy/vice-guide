@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { CURRENCY, ORDERING_ENABLED, PHONE_NUMBER, PAYMENT_NAME, PAYMENT_ADDRESS } from "@/config";
 import qrAsset from "@/assets/payment-qr.jpg.asset.json";
 
@@ -8,6 +8,7 @@ const loadHistory = (): PastOrder[] => { try { return JSON.parse(localStorage.ge
 const saveHistory = (h: PastOrder[]) => localStorage.setItem(HISTORY_KEY, JSON.stringify(h.slice(0, 50)));
 import { bundles, getProduct, loadCatalog } from "@/data/products";
 import { supabase } from "@/integrations/supabase/client";
+import { normStatus } from "@/lib/order-status";
 import {
   cart, GOVERNORATES, initCart, lineTotal, loadCustomer, saveCustomer, useCart,
   emptyCustomer, type CartLine, type Customer,
@@ -15,6 +16,17 @@ import {
 
 const money = (n: number) => new Intl.NumberFormat("en-US", { style: "currency", currency: CURRENCY, maximumFractionDigits: 0 }).format(n);
 const PHONE_RE = /^\+?[0-9\s-]{9,15}$/;
+
+// Customer-facing order card look per status (light background, colored mark, clear message).
+const CARD: Record<string, { box: string; dot: string; icon: string; text: string }> = {
+  Pending: { box: "border-yellow-400 bg-yellow-100 text-yellow-950", dot: "bg-yellow-400 text-yellow-950", icon: "🕒", text: "Please wait for your order to be confirmed." },
+  Confirmed: { box: "border-blue-400 bg-blue-100 text-blue-950", dot: "bg-blue-500 text-white", icon: "⟳", text: "Confirmed — we're preparing your order." },
+  Processing: { box: "border-blue-400 bg-blue-100 text-blue-950", dot: "bg-blue-500 text-white", icon: "⟳", text: "Confirmed — we're preparing your order." },
+  Shipped: { box: "border-emerald-400 bg-emerald-50 text-emerald-950", dot: "bg-emerald-600 text-white", icon: "🚚", text: "Your order is on its way." },
+  Completed: { box: "border-green-400 bg-green-100 text-green-950", dot: "bg-green-600 text-white", icon: "✓", text: "Delivered. Thanks for riding with Vice!" },
+  Declined: { box: "border-red-400 bg-red-100 text-red-950", dot: "bg-red-600 text-white", icon: "✕", text: "This order was declined. Contact us on WhatsApp." },
+  Canceled: { box: "border-red-400 bg-red-100 text-red-950", dot: "bg-red-600 text-white", icon: "✕", text: "You canceled this order." },
+};
 
 function buildMessage(id: string, lines: CartLine[], c: Customer, total: number) {
   const rows = lines.flatMap((l) => {
@@ -44,9 +56,34 @@ export function CartDrawer() {
   const [history, setHistory] = useState<PastOrder[]>([]);
   const [copied, setCopied] = useState(false);
   const [sentNote, setSentNote] = useState("");
+  const [cancelId, setCancelId] = useState("");
+  const [receipt, setReceipt] = useState("");
+  const [payErr, setPayErr] = useState("");
 
   useEffect(() => { loadCatalog().finally(initCart); setForm(loadCustomer()); setHistory(loadHistory()); }, []);
   useEffect(() => { if (!s.open) setStep("cart"); }, [s.open]);
+  const [live, setLive] = useState<Record<string, string>>({});
+  const [refreshing, setRefreshing] = useState(false);
+  const [checkedAt, setCheckedAt] = useState("");
+  const [statusErr, setStatusErr] = useState("");
+
+  const refreshStatuses = useCallback(() => {
+    if (!history.length) return Promise.resolve();
+    setRefreshing(true);
+    setStatusErr("");
+    return (supabase.rpc as any)("order_statuses", { codes: history.map((o) => o.id) })
+      .then(({ data, error }: { data: { order_code: string; status: string }[] | null; error: unknown }) => {
+        if (error) { setStatusErr("Couldn't check your order status right now. Please try again."); return; }
+        if (data) setLive(Object.fromEntries(data.map((r) => [r.order_code, normStatus(r.status)])));
+        setCheckedAt(new Date().toLocaleTimeString());
+      })
+      .finally(() => setRefreshing(false));
+  }, [history]);
+
+  useEffect(() => {
+    if (!s.open || !history.length) return;
+    void refreshStatuses();
+  }, [s.open, step, refreshStatuses]);
   useEffect(() => {
     if (!s.open) return;
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && cart.close();
@@ -77,24 +114,50 @@ export function CartDrawer() {
     setStep("pay");
   };
 
+  const pickReceipt = (f?: File) => {
+    setPayErr("");
+    if (!f) return;
+    if (!f.type.startsWith("image/")) return setPayErr("Upload an image (screenshot or photo of the receipt).");
+    const img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, 900 / Math.max(img.width, img.height));
+      const c = document.createElement("canvas");
+      c.width = img.width * k; c.height = img.height * k;
+      c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
+      setReceipt(c.toDataURL("image/jpeg", 0.7));
+      URL.revokeObjectURL(img.src);
+    };
+    img.src = URL.createObjectURL(f);
+  };
+
   const send = async () => {
     if (busy) return;
+    if (!receipt) return setPayErr("Upload your payment screenshot first — orders without a receipt are not held.");
     setBusy(true);
     const id = `#VC-${Math.floor(1000 + Math.random() * 9000)}`;
-    const text = buildMessage(id, s.lines, form, subtotal);
-    window.open(`https://wa.me/${PHONE_NUMBER.replace(/\D/g, "")}?text=${encodeURIComponent(text)}`, "_blank", "noopener");
-    setSentNote("WhatsApp opened with your order — send your payment receipt there so we can confirm it.");
     const items = s.lines.map((l) => l.kind === "bundle" ? `${bundles.find((b) => b.id === l.bundleId)?.name ?? "Bundle"} × ${l.qty}` : `${getProduct(l.pieces[0]?.productId ?? "")?.name} (${l.pieces[0]?.size}) × ${l.qty}`);
-    void supabase.from("orders").insert({
+    const { error } = await supabase.from("orders").insert({
       order_code: id, status: "Pending", name: form.name.trim(), phone: form.phone.trim(), governorate: form.governorate,
       address: form.address.trim(), notes: form.notes.trim() || null, total: subtotal,
-      items: s.lines.map((l) => ({ kind: l.kind, bundleId: l.bundleId ?? null, qty: l.qty, unitPrice: l.unitPrice, pieces: l.pieces.map((pc) => ({ ...pc, name: getProduct(pc.productId)?.name ?? pc.productId })) })),
-    }).then(({ error }) => { if (error) console.error("Order save failed", error.message); });
-    const next = [{ id, date: new Date().toISOString(), total: subtotal, items, status: "Paid — awaiting confirmation" }, ...history];
+      items: [
+        ...s.lines.map((l) => ({ kind: l.kind, bundleId: l.bundleId ?? null, qty: l.qty, unitPrice: l.unitPrice, pieces: l.pieces.map((pc) => ({ ...pc, name: getProduct(pc.productId)?.name ?? pc.productId })) })),
+        { kind: "receipt", image: receipt },
+      ],
+    });
+    if (error) { setBusy(false); return setPayErr("Couldn't place the order, please try again."); }
+    setSentNote("Order placed with your receipt. We'll confirm it soon — watch the status here.");
+    const next = [{ id, date: new Date().toISOString(), total: subtotal, items, status: "Pending" }, ...history];
     setHistory(next); saveHistory(next);
     cart.clearAfterOrder();
+    setReceipt("");
     setStep("history");
-    setTimeout(() => setBusy(false), 4000);
+    setBusy(false);
+  };
+
+  const cancelOrder = (id: string) => {
+    const next = history.map((o) => (o.id === id ? { ...o, status: "Canceled" } : o));
+    setHistory(next); saveHistory(next); setCancelId("");
+    void (supabase.rpc as any)("cancel_order", { code: id }).then(() => {}, () => {});
   };
 
   return (
@@ -143,16 +206,57 @@ export function CartDrawer() {
           {step === "history" && (
             <div className="space-y-4">
               {sentNote && <p className="border border-primary/40 bg-primary/10 p-3 text-xs">{sentNote}</p>}
-              <h3 className="font-display text-sm font-semibold uppercase tracking-[.2em]">Order history</h3>
+              <div className="flex items-center justify-between gap-3">
+                <h3 className="font-display text-sm font-semibold uppercase tracking-[.2em]">Order history</h3>
+                {history.length > 0 && (
+                  <button
+                    onClick={() => void refreshStatuses()}
+                    disabled={refreshing}
+                    aria-label="Refresh order statuses"
+                    className="inline-flex shrink-0 items-center gap-2 border border-border px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[.2em] hover:border-primary disabled:opacity-60"
+                  >
+                    <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className={refreshing ? "animate-spin" : ""}><path d="M21 12a9 9 0 1 1-2.64-6.36" /><path d="M21 3v6h-6" /></svg>
+                    {refreshing ? "Checking…" : "Refresh"}
+                  </button>
+                )}
+              </div>
+              {statusErr ? (
+                <p className="text-xs text-primary">{statusErr}</p>
+              ) : checkedAt ? (
+                <p className="text-[11px] text-muted-foreground">Status checked at {checkedAt}</p>
+              ) : null}
               {history.length === 0 ? <p className="text-sm text-muted-foreground">No orders yet.</p> : (
-                <ul className="divide-y divide-border">
-                  {history.map((o) => (
-                    <li key={o.id + o.date} className="py-3">
-                      <div className="flex justify-between text-sm font-medium"><span>{o.id}</span><span>{money(o.total)}</span></div>
-                      <p className="text-xs text-muted-foreground">{new Date(o.date).toLocaleString()} · {o.status}</p>
-                      <ul className="mt-1 text-xs">{o.items.map((it, i) => <li key={i}>• {it}</li>)}</ul>
+                <ul className="space-y-3">
+                  {history.map((o) => {
+                    const st = live[o.id] === "Archived" ? "Pending" : live[o.id] ?? (o.status === "Canceled" ? "Canceled" : "Pending");
+                    const canCancel = !["Canceled", "Declined", "Shipped", "Completed"].includes(st);
+                    return (
+                    <li key={o.id + o.date} className={`rounded-md border p-4 ${(CARD[st] ?? CARD["Pending"]!).box}`}>
+                      <div className="flex justify-between text-sm font-semibold"><span>{o.id}</span><span>{money(o.total)}</span></div>
+                      <p className="text-xs opacity-70">{new Date(o.date).toLocaleString()}</p>
+                      <div className="mt-2 flex items-center gap-2">
+                        <span className={`grid h-7 w-7 place-items-center rounded-full text-sm ${(CARD[st] ?? CARD["Pending"]!).dot}`}>{(CARD[st] ?? CARD["Pending"]!).icon}</span>
+                        <span className="text-sm font-bold uppercase tracking-widest">{st === "Confirmed" ? "Processing" : st}</span>
+                      </div>
+                      <p className="mt-1 text-xs font-medium">{(CARD[st] ?? CARD["Pending"]!).text}</p>
+                      <ul className="mt-2 text-xs">{o.items.map((it, i) => <li key={i}>• {it}</li>)}</ul>
+                      {canCancel && (cancelId === o.id ? (
+                        <div className="mt-3 space-y-2">
+                          <SlideToCancel onDone={() => cancelOrder(o.id)} />
+                          <button onClick={() => setCancelId("")} className="text-xs text-muted-foreground underline">Keep my order</button>
+                        </div>
+                      ) : (
+                        <button onClick={() => setCancelId(o.id)} className="mt-2 text-xs text-primary underline underline-offset-4">Cancel order</button>
+                      ))}
+                      {st === "Canceled" && (
+                        <div className="mt-3 border border-primary/40 bg-primary/10 p-3 text-xs">
+                          <p>Your order was canceled. Contact us on WhatsApp <b>{PHONE_NUMBER}</b> to get your refund.</p>
+                          <a href={`https://wa.me/${PHONE_NUMBER.replace(/\D/g, "")}?text=${encodeURIComponent(`Hi Vice, I canceled order ${o.id} (${money(o.total)}) and would like a refund.`)}`} target="_blank" rel="noopener noreferrer" className="btn btn-primary mt-2 h-9 w-full text-[10px]">Contact us for refund</a>
+                        </div>
+                      )}
                     </li>
-                  ))}
+                    );
+                  })}
                 </ul>
               )}
             </div>
@@ -167,7 +271,13 @@ export function CartDrawer() {
                 <p className="mt-1 break-all"><span className="text-muted-foreground">Address: </span>{PAYMENT_ADDRESS}</p>
                 <button onClick={() => { navigator.clipboard?.writeText(PAYMENT_ADDRESS); setCopied(true); setTimeout(() => setCopied(false), 1500); }} className="mt-2 text-xs text-primary underline underline-offset-4">{copied ? "Copied!" : "Copy address"}</button>
               </div>
-              <p className="text-success text-sm font-medium">Pay and send the receipt to WhatsApp to confirm the order.</p>
+              <p className="text-success text-sm font-medium">Pay with the QR code, then upload your payment screenshot. Orders without a receipt are not held.</p>
+              <label className="block cursor-pointer border border-dashed border-border p-4 text-sm">
+                <input type="file" accept="image/*" className="hidden" onChange={(e) => pickReceipt(e.target.files?.[0])} />
+                {receipt ? <img src={receipt} alt="Your receipt" className="mx-auto max-h-48" /> : <span>Tap to upload receipt screenshot</span>}
+                {receipt && <span className="mt-2 block text-xs text-primary underline">Change screenshot</span>}
+              </label>
+              {payErr && <p className="text-xs text-primary">{payErr}</p>}
             </div>
           )}
 
@@ -193,7 +303,7 @@ export function CartDrawer() {
               <span className="nav-link">Subtotal</span>
               <span className="text-lg font-semibold">{money(subtotal)}</span>
             </div>
-            <p className="mt-2 text-xs text-foreground">Pay online, then send your receipt — we confirm on WhatsApp.</p>
+            <p className="mt-2 text-xs text-foreground">Pay online and upload your receipt to place the order.</p>
             {errors.sizes && <p className="mt-2 text-xs text-primary">{errors.sizes}</p>}
             {step === "cart" ? (
               <button
@@ -203,8 +313,8 @@ export function CartDrawer() {
             ) : step === "checkout" ? (
               <button onClick={submit} className="btn btn-primary mt-4 w-full">Pay & Checkout</button>
             ) : step === "pay" ? (
-              <button onClick={send} disabled={busy} className="btn btn-primary mt-4 w-full disabled:opacity-50">
-                {busy ? "Opening WhatsApp…" : "Send order to WhatsApp"}
+              <button onClick={send} disabled={busy || !receipt} className="btn btn-primary mt-4 w-full disabled:opacity-50">
+                {busy ? "Placing order…" : "Place order"}
               </button>
             ) : null}
           </footer>
@@ -268,5 +378,29 @@ function Line({ l }: { l: CartLine }) {
         </div>
       </div>
     </li>
+  );
+}
+
+function SlideToCancel({ onDone }: { onDone: () => void }) {
+  const [x, setX] = useState(0);
+  const [drag, setDrag] = useState<{ start: number; max: number } | null>(null);
+  const KNOB = 44;
+  const down = (e: React.PointerEvent<HTMLDivElement>) => {
+    const track = e.currentTarget.parentElement!;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    setDrag({ start: e.clientX - x, max: track.clientWidth - KNOB - 8 });
+  };
+  const move = (e: React.PointerEvent) => { if (drag) setX(Math.max(0, Math.min(drag.max, e.clientX - drag.start))); };
+  const up = () => { if (!drag) return; if (x >= drag.max - 4) onDone(); else setX(0); setDrag(null); };
+  return (
+    <div className="relative h-[52px] select-none overflow-hidden rounded-full bg-destructive/15 p-1">
+      <span className="pointer-events-none absolute inset-0 flex items-center justify-center text-xs font-semibold uppercase tracking-[.2em] text-destructive" style={{ opacity: Math.max(0.15, 1 - x / 150) }}>Slide to cancel →</span>
+      <div
+        role="slider" aria-label="Slide to cancel order" aria-valuenow={x}
+        onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
+        className={`relative z-10 flex h-11 w-11 cursor-grab touch-none items-center justify-center rounded-full bg-destructive text-destructive-foreground ${drag ? "" : "transition-transform duration-300"}`}
+        style={{ transform: `translateX(${x}px)` }}
+      >✕</div>
+    </div>
   );
 }

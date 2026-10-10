@@ -1,6 +1,6 @@
 import { ShoppingCart } from "lucide-react";
 import { useState } from "react";
-import { Link } from "@tanstack/react-router";
+import { Link, useRouterState } from "@tanstack/react-router";
 import { Logo } from "./Logo";
 import { ThemeToggle } from "./ThemeToggle";
 import { ORDERING_ENABLED } from "@/config";
@@ -15,6 +15,7 @@ export const NAV_LINKS: NavItem[] = [
 export function Navbar() {
   const [open, setOpen] = useState(false);
   const count = cartCount(useCart().lines);
+  const isAdmin = useRouterState({ select: (s) => s.location.pathname.startsWith("/admin") });
   return (
     <header className="glass sticky top-0 z-40 border-b border-border">
       <nav className="mx-auto flex h-16 max-w-7xl items-center justify-between px-5 md:px-8">
@@ -26,7 +27,7 @@ export function Navbar() {
         </ul>
         <div className="flex items-center gap-2">
           <ThemeToggle />
-          {ORDERING_ENABLED && <button onClick={cart.open} aria-label={`Cart, ${count} items`} className="relative p-2 text-foreground">
+          {ORDERING_ENABLED && !isAdmin && <button onClick={cart.open} aria-label={`Cart, ${count} items`} className="relative p-2 text-foreground">
             <ShoppingCart size={22} strokeWidth={1.6} />
             <span className="absolute -right-0.5 -top-0.5 grid h-4 min-w-4 place-items-center bg-primary px-1 text-[10px] font-semibold text-primary-foreground">{count}</span>
           </button>}

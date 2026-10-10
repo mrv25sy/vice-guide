@@ -2,8 +2,8 @@ import { useState } from "react";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { CURRENCY, INSTAGRAM_URL, ORDERING_ENABLED, WHATSAPP_CHANNEL_URL } from "@/config";
 import { cart } from "@/lib/cart";
-import { getProduct, loadCatalog, products } from "@/data/products";
-import { ProductCard } from "@/components/site/Sections";
+import { getProduct, loadCatalog, onSale, products } from "@/data/products";
+import { PriceTag, ProductCard } from "@/components/site/Sections";
 import { NotFoundView } from "@/components/site/NotFoundView";
 
 const price = (n: number) => new Intl.NumberFormat("en-US", { style: "currency", currency: CURRENCY, maximumFractionDigits: 0 }).format(n);
@@ -58,6 +58,7 @@ function ProductView() {
   const [guide, setGuide] = useState(false);
   const [sizeErr, setSizeErr] = useState(false);
   const available = p.inStock && !p.comingSoon;
+  const soon = !!p.comingSoon;
   const related = products.filter((x) => x.id !== p.id && (x.category === p.category || x.type === p.type)).slice(0, 4);
 
   return (
@@ -66,13 +67,14 @@ function ProductView() {
       <div className="mt-6 grid gap-10 md:grid-cols-2">
         <div>
           <div className="glass relative aspect-[4/5] overflow-hidden border border-border">
-            <img src={p.images[img]} alt={p.name} width={768} height={960} className={`h-full w-full object-cover ${available ? "" : "scale-110 blur-[10px]"}`} />
-            {!available && <span className="absolute right-3 top-3 bg-primary px-2 py-1 text-[10px] font-semibold uppercase tracking-[.2em] text-primary-foreground">Soon</span>}
+            <img src={p.images[img]} alt={p.name} width={768} height={960} className={`h-full w-full object-cover ${soon ? "scale-110 blur-[10px]" : ""}`} />
+            {!available && <span className="absolute right-3 top-3 bg-primary px-2 py-1 text-[10px] font-semibold uppercase tracking-[.2em] text-primary-foreground">{soon ? "Soon" : "Sold out"}</span>}
+            {onSale(p) && <span className="absolute left-3 top-3 bg-destructive px-2 py-1 text-[10px] font-bold uppercase tracking-[.2em] text-destructive-foreground">Sale</span>}
           </div>
           <div className="mt-3 flex gap-3">
             {p.images.map((src, i) => (
               <button key={i} onClick={() => setImg(i)} aria-label={`Image ${i + 1}`} className={`h-20 w-16 overflow-hidden border ${i === img ? "border-primary" : "border-border"}`}>
-                <img src={src} alt="" className={`h-full w-full object-cover ${available ? "" : "scale-110 blur-[4px]"}`} />
+                <img src={src} alt="" className={`h-full w-full object-cover ${soon ? "scale-110 blur-[4px]" : ""}`} />
               </button>
             ))}
           </div>
@@ -82,7 +84,13 @@ function ProductView() {
           <div>
             {p.dropName && <p className="nav-link mb-2 text-primary">{p.dropName}</p>}
             <h1 className="font-display text-3xl font-semibold uppercase tracking-tight md:text-5xl">{p.name}</h1>
-            <p className="mt-3 text-xl text-muted-foreground">{price(p.price)}</p>
+            <p className="mt-3 text-xl"><PriceTag p={p} /></p>
+            {p.description && <p className="mt-5 whitespace-pre-line text-sm leading-relaxed text-muted-foreground">{p.description}</p>}
+            {p.details && p.details.length > 0 && (
+              <dl className="mt-5 grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 border-t border-border pt-4 text-sm">
+                {p.details.map((d, i) => <div key={i} className="contents"><dt className="text-muted-foreground">{d.label}</dt><dd>{d.value}</dd></div>)}
+              </dl>
+            )}
           </div>
 
           <div>
@@ -124,10 +132,12 @@ function ProductView() {
             ) : (
               <a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" className="btn btn-primary w-full">Order on Instagram</a>
             )
+          ) : !soon ? (
+            <button type="button" disabled className="btn btn-ghost w-full opacity-50">Sold out</button>
           ) : (
             <a href={WHATSAPP_CHANNEL_URL} target="_blank" rel="noopener noreferrer" className="btn btn-primary w-full">Notify me</a>
           )}
-          {!available && <p className="mt-2 text-center text-[10px] text-muted-foreground">Follow us on the WhatsApp channel</p>}
+          {soon && <p className="mt-2 text-center text-[10px] text-muted-foreground">Follow us on the WhatsApp channel</p>}
         </div>
       </div>
 

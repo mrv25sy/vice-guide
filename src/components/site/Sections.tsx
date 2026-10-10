@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { cart } from "@/lib/cart";
 import { CURRENCY, DROP_ACTIVE, ORDERING_ENABLED, INSTAGRAM_URL, WHATSAPP_CHANNEL_URL } from "@/config";
-import { activeDrop, bundles, getProduct, products, singleCategories, type Product } from "@/data/products";
+import { activeDrop, bundles, getProduct, products, singleCategories, onSale, finalPrice, type Product } from "@/data/products";
 
 const price = (n: number) => new Intl.NumberFormat("en-US", { style: "currency", currency: CURRENCY, maximumFractionDigits: 0 }).format(n);
 
@@ -32,19 +32,33 @@ function SectionHead({ eyebrow, title, link, sub }: { eyebrow?: string; title: s
   );
 }
 
+export function PriceTag({ p, className = "" }: { p: Product; className?: string }) {
+  if (!onSale(p)) return <span className={`text-muted-foreground ${className}`}>{price(p.price)}</span>;
+  return (
+    <span className={`inline-flex items-baseline gap-2 ${className}`}>
+      <span className="text-muted-foreground line-through">{price(p.price)}</span>
+      <span className="font-bold text-foreground">{price(finalPrice(p))}</span>
+    </span>
+  );
+}
+
 export function ProductCard({ p }: { p: Product }) {
   const available = p.inStock && !p.comingSoon;
+  const soon = !!p.comingSoon;
   return (
     <article className="group glass flex flex-col border border-border">
       <Link to="/product/$id" params={{ id: p.id }} className="relative block aspect-[4/5] overflow-hidden">
-        <img src={p.images[0]} alt={p.name} loading="lazy" width={768} height={960} className={`h-full w-full object-cover transition-transform duration-700 group-hover:scale-105 ${available ? "" : "scale-110 blur-[7px]"}`} />
-        {p.badge && <span className="absolute left-3 top-3 bg-primary px-2 py-1 text-[10px] font-semibold uppercase tracking-[.2em] text-primary-foreground">{p.badge}</span>}
-        {!available && <span className="absolute right-3 top-3 bg-primary px-2 py-1 text-[10px] font-semibold uppercase tracking-[.2em] text-primary-foreground">Soon</span>}
+        <img src={p.images[0]} alt={p.name} loading="lazy" width={768} height={960} className={`h-full w-full object-cover transition-transform duration-700 group-hover:scale-105 ${soon ? "scale-110 blur-[7px]" : ""}`} />
+        <div className="absolute left-3 top-3 flex flex-col items-start gap-1">
+          {onSale(p) && <span className="bg-destructive px-2 py-1 text-[10px] font-bold uppercase tracking-[.2em] text-destructive-foreground">Sale</span>}
+          {p.badge && <span className=" bg-primary px-2 py-1 text-[10px] font-semibold uppercase tracking-[.2em] text-primary-foreground">{p.badge}</span>}
+        </div>
+        {!available && <span className="absolute right-3 top-3 bg-primary px-2 py-1 text-[10px] font-semibold uppercase tracking-[.2em] text-primary-foreground">{soon ? "Soon" : "Sold out"}</span>}
       </Link>
       <div className="flex flex-1 flex-col gap-3 p-4">
         <div className="flex items-start justify-between gap-2">
           <h3 className="min-w-0 break-words text-sm font-medium uppercase tracking-wide"><Link to="/product/$id" params={{ id: p.id }} className="hover:text-primary">{p.name}</Link></h3>
-          <span className="shrink-0 text-sm text-muted-foreground">{price(p.price)}</span>
+          <PriceTag p={p} className="shrink-0 text-sm" />
         </div>
         <div className="flex gap-1.5">
           {p.colors.map((c) => <span key={c.name} title={c.name} className="h-3.5 w-3.5 rounded-full border border-border" style={{ background: c.hex }} />)}
@@ -56,6 +70,8 @@ export function ProductCard({ p }: { p: Product }) {
             ) : (
               <a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" className="btn btn-ghost h-10 w-full whitespace-nowrap px-2 tracking-[.14em]">Order on Instagram</a>
             )
+          ) : !soon ? (
+            <button type="button" disabled className="btn btn-ghost h-10 w-full whitespace-nowrap px-2 tracking-[.14em] opacity-50">Sold out</button>
           ) : (
             <a href={WHATSAPP_CHANNEL_URL} target="_blank" rel="noopener noreferrer" className="btn btn-primary h-10 w-full whitespace-nowrap px-2 tracking-[.14em]">Notify me</a>
           )}
@@ -89,7 +105,7 @@ export function SinglesSection() {
       <FadeUp>
         <SectionHead eyebrow="Everyday" title="Singles" sub="Hoodies, T-shirts and caps for every day." link="singles" />
         <div className="space-y-12">
-          {singleCategories.map(({ category, label }) => {
+          {[...singleCategories, ...[...new Set(items.map((p) => p.category))].filter((c) => !singleCategories.some((x) => x.category === c)).map((c) => ({ category: c, label: c.charAt(0).toUpperCase() + c.slice(1) + "s" }))].map(({ category, label }) => {
             const categoryItems = items.filter((p) => p.category === category);
             return (
               <div key={category}>
@@ -154,7 +170,7 @@ export function CommunitySection() {
     <section id="community" className={wrap}>
       <FadeUp>
         <div className="glass border border-border p-8 text-center md:p-16">
-          <h2 className="font-display text-3xl font-semibold uppercase tracking-tight md:text-5xl">Join the community</h2>
+          <h2 className="font-display text-3xl font-semibold uppercase tracking-tight md:text-5xl">Join the journey</h2>
           <p className="mx-auto mt-3 max-w-md text-sm text-muted-foreground">First to know about drops, restocks and new singles.</p>
           <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:justify-center">
             <a href={WHATSAPP_CHANNEL_URL} target="_blank" rel="noopener noreferrer" className="btn btn-primary">WhatsApp Channel</a>
