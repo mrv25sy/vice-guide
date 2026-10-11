@@ -54,6 +54,7 @@ export type Database = {
           phone: string
           status: string
           total: number
+          user_id: string | null
         }
         Insert: {
           address: string
@@ -67,6 +68,7 @@ export type Database = {
           phone: string
           status?: string
           total?: number
+          user_id?: string | null
         }
         Update: {
           address?: string
@@ -80,6 +82,7 @@ export type Database = {
           phone?: string
           status?: string
           total?: number
+          user_id?: string | null
         }
         Relationships: []
       }
@@ -140,6 +143,54 @@ export type Database = {
           sizes?: string[]
           sort?: number
           type?: string
+        }
+        Relationships: []
+      }
+      profiles: {
+        Row: {
+          address: string | null
+          created_at: string
+          full_name: string | null
+          governorate: string | null
+          id: string
+          phone: string | null
+          updated_at: string
+        }
+        Insert: {
+          address?: string | null
+          created_at?: string
+          full_name?: string | null
+          governorate?: string | null
+          id: string
+          phone?: string | null
+          updated_at?: string
+        }
+        Update: {
+          address?: string | null
+          created_at?: string
+          full_name?: string | null
+          governorate?: string | null
+          id?: string
+          phone?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      store_settings: {
+        Row: {
+          key: string
+          updated_at: string
+          value: string
+        }
+        Insert: {
+          key: string
+          updated_at?: string
+          value: string
+        }
+        Update: {
+          key?: string
+          updated_at?: string
+          value?: string
         }
         Relationships: []
       }

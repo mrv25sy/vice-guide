@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
-import { CURRENCY, ORDERING_ENABLED, PHONE_NUMBER, PAYMENT_NAME, PAYMENT_ADDRESS } from "@/config";
-import qrAsset from "@/assets/payment-qr.jpg.asset.json";
+import { CURRENCY, ORDERING_ENABLED, PHONE_NUMBER } from "@/config";
+import { useStoreSettings } from "@/lib/store-settings";
 
 type PastOrder = { id: string; date: string; total: number; items: string[]; status: string };
 const HISTORY_KEY = "vice-order-history";
@@ -50,6 +50,7 @@ function buildMessage(id: string, lines: CartLine[], c: Customer, total: number)
 
 export function CartDrawer() {
   const s = useCart();
+  const pay = useStoreSettings();
   const [step, setStep] = useState<"cart" | "checkout" | "pay" | "history">("cart");
   const [form, setForm] = useState<Customer>(emptyCustomer);
   const [errors, setErrors] = useState<Partial<Record<keyof Customer | "sizes", string>>>({});
@@ -61,7 +62,15 @@ export function CartDrawer() {
   const [receipt, setReceipt] = useState("");
   const [payErr, setPayErr] = useState("");
 
-  useEffect(() => { loadCatalog().finally(initCart); setForm(loadCustomer()); setHistory(loadHistory()); }, []);
+  useEffect(() => {
+    loadCatalog().finally(initCart); setForm(loadCustomer()); setHistory(loadHistory());
+    (async () => {
+      const { data: u } = await supabase.auth.getUser();
+      if (!u.user) return;
+      const { data: p } = await supabase.from("profiles").select("full_name,phone,governorate,address").eq("id", u.user.id).maybeSingle();
+      if (p) setForm((f) => ({ ...f, name: f.name || p.full_name || "", phone: f.phone || p.phone || "", governorate: f.governorate || p.governorate || "", address: f.address || p.address || "" }));
+    })();
+  }, []);
   useEffect(() => { if (!s.open) setStep("cart"); }, [s.open]);
   const [live, setLive] = useState<Record<string, string>>({});
   const [refreshing, setRefreshing] = useState(false);
@@ -145,7 +154,9 @@ export function CartDrawer() {
     setBusy(true);
     const id = `#VC-${Math.floor(1000 + Math.random() * 9000)}`;
     const items = s.lines.map((l) => l.kind === "bundle" ? `${bundles.find((b) => b.id === l.bundleId)?.name ?? "Bundle"} × ${l.qty}` : `${getProduct(l.pieces[0]?.productId ?? "")?.name} (${l.pieces[0]?.size}) × ${l.qty}`);
+    const { data: authUser } = await supabase.auth.getUser();
     const { error } = await supabase.from("orders").insert({
+      user_id: authUser.user?.id ?? null,
       order_code: id, status: "Pending", name: form.name.trim(), phone: form.phone.trim(), governorate: form.governorate,
       address: form.address.trim(), notes: form.notes.trim() || null, total: subtotal,
       items: [
@@ -279,11 +290,11 @@ export function CartDrawer() {
           {step === "pay" && (
             <div className="space-y-4 text-center">
               <p className="nav-link">Step 2 — Pay {money(subtotal)}</p>
-              <img src={qrAsset.url} alt="Payment QR code" className="mx-auto w-56 rounded-lg" />
+              <img src={pay.qrUrl} alt="Payment QR code" className="mx-auto w-56 rounded-lg" />
               <div className="border border-border p-3 text-left text-sm">
-                <p><span className="text-muted-foreground">Name: </span>{PAYMENT_NAME}</p>
-                <p className="mt-1 break-all"><span className="text-muted-foreground">Address: </span>{PAYMENT_ADDRESS}</p>
-                <button onClick={() => { navigator.clipboard?.writeText(PAYMENT_ADDRESS); setCopied(true); setTimeout(() => setCopied(false), 1500); }} className="mt-2 text-xs text-primary underline underline-offset-4">{copied ? "Copied!" : "Copy address"}</button>
+                <p><span className="text-muted-foreground">Name: </span>{pay.paymentName}</p>
+                <p className="mt-1 break-all"><span className="text-muted-foreground">Address: </span>{pay.paymentAddress}</p>
+                <button onClick={() => { navigator.clipboard?.writeText(pay.paymentAddress); setCopied(true); setTimeout(() => setCopied(false), 1500); }} className="mt-2 text-xs text-primary underline underline-offset-4">{copied ? "Copied!" : "Copy address"}</button>
               </div>
               <p className="text-success text-sm font-medium">Pay with the QR code, then upload your payment screenshot. Orders without a receipt are not held.</p>
               <label className="block cursor-pointer border border-dashed border-border p-4 text-sm">
