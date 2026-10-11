@@ -15,11 +15,11 @@ export function useStoreSettings() {
       if (!data) return;
       const m = Object.fromEntries(data.map((r) => [r.key, r.value]));
       let qrUrl = fallback.qrUrl;
-      if (m.payment_qr_path) {
-        const { data: signed } = await supabase.storage.from("product-images").createSignedUrl(m.payment_qr_path, 60 * 60 * 24);
+      if (m["payment_qr_path"]) {
+        const { data: signed } = await supabase.storage.from("product-images").createSignedUrl(m["payment_qr_path"], 60 * 60 * 24);
         if (signed?.signedUrl) qrUrl = signed.signedUrl;
       }
-      setS({ paymentName: m.payment_name || fallback.paymentName, paymentAddress: m.payment_address || fallback.paymentAddress, qrUrl });
+      setS({ paymentName: m["payment_name"] || fallback.paymentName, paymentAddress: m["payment_address"] || fallback.paymentAddress, qrUrl });
     })();
   }, []);
   return s;
