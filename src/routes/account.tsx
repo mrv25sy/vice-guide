@@ -122,7 +122,7 @@ function Profile({ session }: { session: Session }) {
             {orders.map((o) => (
               <li key={o.order_code} className="flex items-center justify-between p-3 text-sm">
                 <div><p className="font-semibold">{o.order_code}</p><p className="text-muted-foreground">{new Date(o.created_at).toLocaleDateString()} · {money(Number(o.total))}</p></div>
-                <StatusBadge status={normStatus(o.status)} />
+                <StatusBadge s={normStatus(o.status)} />
               </li>
             ))}
           </ul>
