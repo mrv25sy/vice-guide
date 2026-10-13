@@ -72,12 +72,13 @@ export function CartDrawer() {
   const [payErr, setPayErr] = useState("");
 
   useEffect(() => {
-    loadCatalog().finally(initCart); setForm(loadCustomer()); setHistory(loadHistory());
+    loadCatalog().finally(initCart); setForm({ ...loadCustomer(), address: "" }); setHistory(loadHistory());
     (async () => {
       const { data: u } = await supabase.auth.getUser();
       if (!u.user) return;
-      const { data: p } = await storeClient.from("profiles").select("full_name,phone,governorate,address").eq("id", u.user.id).maybeSingle();
-      if (p) setForm((f) => ({ ...f, name: f.name || p.full_name || "", phone: f.phone || p.phone || "", governorate: f.governorate || p.governorate || "", address: f.address || p.address || "" }));
+      // Address is intentionally never auto-filled — customers type it for every order.
+      const { data: p } = await storeClient.from("profiles").select("full_name,phone").eq("id", u.user.id).maybeSingle();
+      if (p) setForm((f) => ({ ...f, name: f.name || p.full_name || "", phone: f.phone || p.phone || "" }));
     })();
   }, []);
   useEffect(() => { if (!s.open) setStep("cart"); }, [s.open]);

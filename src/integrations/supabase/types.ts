@@ -14,6 +14,30 @@ export type Database = {
   }
   public: {
     Tables: {
+      broadcast_messages: {
+        Row: {
+          body: string
+          created_at: string
+          id: string
+          tag: string | null
+          title: string
+        }
+        Insert: {
+          body: string
+          created_at?: string
+          id?: string
+          tag?: string | null
+          title: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          id?: string
+          tag?: string | null
+          title?: string
+        }
+        Relationships: []
+      }
       bundles: {
         Row: {
           created_at: string
@@ -149,6 +173,7 @@ export type Database = {
       profiles: {
         Row: {
           address: string | null
+          avatar_url: string | null
           created_at: string
           full_name: string | null
           governorate: string | null
@@ -158,6 +183,7 @@ export type Database = {
         }
         Insert: {
           address?: string | null
+          avatar_url?: string | null
           created_at?: string
           full_name?: string | null
           governorate?: string | null
@@ -167,6 +193,7 @@ export type Database = {
         }
         Update: {
           address?: string | null
+          avatar_url?: string | null
           created_at?: string
           full_name?: string | null
           governorate?: string | null
