@@ -8,6 +8,7 @@ const loadHistory = (): PastOrder[] => { try { return JSON.parse(localStorage.ge
 const saveHistory = (h: PastOrder[]) => localStorage.setItem(HISTORY_KEY, JSON.stringify(h.slice(0, 50)));
 import { bundles, getProduct, loadCatalog } from "@/data/products";
 import { supabase } from "@/integrations/supabase/client";
+import { storeClient } from "@/lib/store-client";
 import { normStatus } from "@/lib/order-status";
 import {
   cart, GOVERNORATES, initCart, lineTotal, loadCustomer, saveCustomer, useCart,
@@ -57,6 +58,14 @@ export function CartDrawer() {
   const [busy, setBusy] = useState(false);
   const [history, setHistory] = useState<PastOrder[]>([]);
   const [copied, setCopied] = useState(false);
+  const [hidden, setHidden] = useState<string[]>([]);
+  const [showHidden, setShowHidden] = useState(false);
+  useEffect(() => { try { setHidden(JSON.parse(localStorage.getItem("vice-user-archived-orders") || "[]")); } catch { /* ignore */ } }, []);
+  const toggleHidden = (id: string) => setHidden((h) => {
+    const next = h.includes(id) ? h.filter((x) => x !== id) : [...h, id];
+    localStorage.setItem("vice-user-archived-orders", JSON.stringify(next));
+    return next;
+  });
   const [sentNote, setSentNote] = useState("");
   const [cancelId, setCancelId] = useState("");
   const [receipt, setReceipt] = useState("");
@@ -67,7 +76,7 @@ export function CartDrawer() {
     (async () => {
       const { data: u } = await supabase.auth.getUser();
       if (!u.user) return;
-      const { data: p } = await supabase.from("profiles").select("full_name,phone,governorate,address").eq("id", u.user.id).maybeSingle();
+      const { data: p } = await storeClient.from("profiles").select("full_name,phone,governorate,address").eq("id", u.user.id).maybeSingle();
       if (p) setForm((f) => ({ ...f, name: f.name || p.full_name || "", phone: f.phone || p.phone || "", governorate: f.governorate || p.governorate || "", address: f.address || p.address || "" }));
     })();
   }, []);
@@ -155,7 +164,7 @@ export function CartDrawer() {
     const id = `#VC-${Math.floor(1000 + Math.random() * 9000)}`;
     const items = s.lines.map((l) => l.kind === "bundle" ? `${bundles.find((b) => b.id === l.bundleId)?.name ?? "Bundle"} × ${l.qty}` : `${getProduct(l.pieces[0]?.productId ?? "")?.name} (${l.pieces[0]?.size}) × ${l.qty}`);
     const { data: authUser } = await supabase.auth.getUser();
-    const { error } = await supabase.from("orders").insert({
+    const { error } = await storeClient.from("orders").insert({
       user_id: authUser.user?.id ?? null,
       order_code: id, status: "Pending", name: form.name.trim(), phone: form.phone.trim(), governorate: form.governorate,
       address: form.address.trim(), notes: form.notes.trim() || null, total: subtotal,
@@ -249,15 +258,21 @@ export function CartDrawer() {
               ) : checkedAt ? (
                 <p className="text-[11px] text-muted-foreground">Status checked at {checkedAt}</p>
               ) : null}
+              {history.some((o) => hidden.includes(o.id)) && (
+                <button onClick={() => setShowHidden(!showHidden)} className="text-xs text-muted-foreground underline underline-offset-4">
+                  {showHidden ? "Back to my orders" : `Archived orders (${history.filter((o) => hidden.includes(o.id)).length})`}
+                </button>
+              )}
               {history.length === 0 ? <p className="text-sm text-muted-foreground">No orders yet.</p> : (
                 <ul className="space-y-3">
-                  {history.map((o) => {
+                  {history.filter((o) => hidden.includes(o.id) === showHidden).map((o) => {
                     const fromDb = live[o.id];
                     const st = fromDb === "Archived" ? "Pending" : fromDb ?? (checked ? "Missing" : o.status === "Canceled" ? "Canceled" : "Pending");
                     const canCancel = st === "Pending";
                     return (
                     <li key={o.id + o.date} className={`rounded-md border p-4 ${(CARD[st] ?? CARD["Pending"]!).box}`}>
                       <div className="flex justify-between text-sm font-semibold"><span>{o.id}</span><span>{money(o.total)}</span></div>
+                      <button onClick={() => toggleHidden(o.id)} className="text-[11px] underline underline-offset-4 opacity-70">{hidden.includes(o.id) ? "Unarchive" : "Archive (only for me)"}</button>
                       <p className="text-xs opacity-70">{new Date(o.date).toLocaleString()}</p>
                       <div className="mt-2 flex items-center gap-2">
                         <span className={`grid h-7 w-7 place-items-center rounded-full text-sm ${(CARD[st] ?? CARD["Pending"]!).dot}`}>{(CARD[st] ?? CARD["Pending"]!).icon}</span>

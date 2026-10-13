@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AccountRouteImport } from './routes/account'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as ShopRouteImport } from './routes/shop'
+import { Route as DropNameRouteImport } from './routes/drop.$name'
 import { Route as ProductIdRouteImport } from './routes/product.$id'
 
 const IndexRoute = IndexRouteImport.update({
@@ -35,6 +36,11 @@ const ShopRoute = ShopRouteImport.update({
   path: '/shop',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DropNameRoute = DropNameRouteImport.update({
+  id: '/drop/$name',
+  path: '/drop/$name',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ProductIdRoute = ProductIdRouteImport.update({
   id: '/product/$id',
   path: '/product/$id',
@@ -46,6 +52,7 @@ export interface FileRoutesByFullPath {
   '/account': typeof AccountRoute
   '/admin': typeof AdminRoute
   '/shop': typeof ShopRoute
+  '/drop/$name': typeof DropNameRoute
   '/product/$id': typeof ProductIdRoute
 }
 export interface FileRoutesByTo {
@@ -53,6 +60,7 @@ export interface FileRoutesByTo {
   '/account': typeof AccountRoute
   '/admin': typeof AdminRoute
   '/shop': typeof ShopRoute
+  '/drop/$name': typeof DropNameRoute
   '/product/$id': typeof ProductIdRoute
 }
 export interface FileRoutesById {
@@ -61,14 +69,23 @@ export interface FileRoutesById {
   '/account': typeof AccountRoute
   '/admin': typeof AdminRoute
   '/shop': typeof ShopRoute
+  '/drop/$name': typeof DropNameRoute
   '/product/$id': typeof ProductIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/account' | '/admin' | '/shop' | '/product/$id'
+  fullPaths:
+    '/' | '/account' | '/admin' | '/shop' | '/drop/$name' | '/product/$id'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/account' | '/admin' | '/shop' | '/product/$id'
-  id: '__root__' | '/' | '/account' | '/admin' | '/shop' | '/product/$id'
+  to: '/' | '/account' | '/admin' | '/shop' | '/drop/$name' | '/product/$id'
+  id:
+    | '__root__'
+    | '/'
+    | '/account'
+    | '/admin'
+    | '/shop'
+    | '/drop/$name'
+    | '/product/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -76,6 +93,7 @@ export interface RootRouteChildren {
   AccountRoute: typeof AccountRoute
   AdminRoute: typeof AdminRoute
   ShopRoute: typeof ShopRoute
+  DropNameRoute: typeof DropNameRoute
   ProductIdRoute: typeof ProductIdRoute
 }
 
@@ -109,6 +127,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ShopRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/drop/$name': {
+      id: '/drop/$name'
+      path: '/drop/$name'
+      fullPath: '/drop/$name'
+      preLoaderRoute: typeof DropNameRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/product/$id': {
       id: '/product/$id'
       path: '/product/$id'
@@ -124,6 +149,7 @@ const rootRouteChildren: RootRouteChildren = {
   AccountRoute: AccountRoute,
   AdminRoute: AdminRoute,
   ShopRoute: ShopRoute,
+  DropNameRoute: DropNameRoute,
   ProductIdRoute: ProductIdRoute,
 }
 export const routeTree = rootRouteImport

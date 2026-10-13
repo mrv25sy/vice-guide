@@ -8,9 +8,9 @@ const FILTERS: { id: string; label: string; test: (p: Product) => boolean }[] = 
   { id: "all", label: "All", test: () => true },
   { id: "drops", label: "Drops", test: (p) => p.type === "drop" },
   { id: "singles", label: "Singles", test: (p) => p.type === "single" },
-  { id: "hoodies", label: "Hoodies", test: (p) => p.category === "hoodie" },
-  { id: "tees", label: "Tees", test: (p) => p.category === "tee" },
-  { id: "caps", label: "Caps", test: (p) => p.category === "cap" },
+  { id: "hoodies", label: "Hoodies", test: (p) => p.type === "single" && p.category === "hoodie" },
+  { id: "tees", label: "Tees", test: (p) => p.type === "single" && p.category === "tee" },
+  { id: "caps", label: "Caps", test: (p) => p.type === "single" && p.category === "cap" },
 ];
 const SORTS = [
   { id: "newest", label: "Newest" },

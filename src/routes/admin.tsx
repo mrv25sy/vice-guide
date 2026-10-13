@@ -4,6 +4,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { loadCatalog, resolveImage } from "@/data/products";
+import { DropsTab, SectionsTab, BannersTab } from "@/components/admin/ContentTabs";
 
 export const Route = createFileRoute("/admin")({
   ssr: false,
@@ -92,7 +93,7 @@ type BundleRow = { id: string; name: string; product_ids: string[]; price: numbe
 type OrderRow = { id: string; order_code: string; name: string; phone: string; governorate: string; address: string; notes: string | null; items: unknown; total: number; status: string; created_at: string };
 
 function Dashboard({ email }: { email: string }) {
-  const [tab, setTab] = useState<"products" | "bundles" | "orders">("orders");
+  const [tab, setTab] = useState<"products" | "bundles" | "orders" | "drops" | "sections" | "banners">("orders");
   const [rk, setRk] = useState(0);
   return (
     <div className="mx-auto max-w-6xl px-5 py-12">
@@ -104,14 +105,17 @@ function Dashboard({ email }: { email: string }) {
           <button className="btn btn-ghost h-9" onClick={() => supabase.auth.signOut()}>Sign out</button>
         </div>
       </div>
-      <div className="mb-8 flex gap-2 border-b border-border">
-        {(["orders", "products", "bundles"] as const).map((t) => (
-          <button key={t} onClick={() => setTab(t)} className={`nav-link -mb-px border-b-2 px-4 py-3 ${tab === t ? "border-primary text-foreground" : "border-transparent"}`}>{t === "products" ? "Designs" : t}</button>
+      <div className="mb-8 flex gap-2 overflow-x-auto border-b border-border">
+        {(["orders", "products", "drops", "bundles", "sections", "banners"] as const).map((t) => (
+          <button key={t} onClick={() => setTab(t)} className={`nav-link -mb-px whitespace-nowrap border-b-2 px-4 py-3 ${tab === t ? "border-primary text-foreground" : "border-transparent"}`}>{t === "products" ? "Designs" : t}</button>
         ))}
       </div>
       {tab === "products" && <ProductsTab key={rk} />}
       {tab === "bundles" && <BundlesTab key={rk} />}
       {tab === "orders" && <OrdersTab key={rk} />}
+      {tab === "drops" && <DropsTab key={rk} />}
+      {tab === "sections" && <SectionsTab key={rk} />}
+      {tab === "banners" && <BannersTab key={rk} />}
     </div>
   );
 }
@@ -254,11 +258,12 @@ function ProductForm({ initial, onDone }: { initial: ProductRow; onDone: () => v
         <div><label className={label}>Price (USD)</label><input className={input} type="number" min={0} value={p.price} onChange={(e) => set("price", Number(e.target.value))} /></div>
         <CategoryPicker value={p.category} onChange={(v) => set("category", v)} />
         <div><label className={label}>Sale price (leave empty = no sale)</label><input className={input} type="number" min={0} value={p.sale_price ?? ""} onChange={(e) => set("sale_price", e.target.value === "" ? null : Number(e.target.value))} /></div>
-        <div><label className={label}>Type</label>
-          <select className={input} value={p.type} onChange={(e) => set("type", e.target.value)}>
-            <option value="single">Single</option><option value="drop">Drop</option>
+        <div><label className={label}>Section</label>
+          <select className={input} value={p.type.startsWith("section:") ? "section" : p.type} onChange={(e) => set("type", e.target.value === "section" ? "section:" : e.target.value)}>
+            <option value="single">Singles</option><option value="drop">Drop</option><option value="section">Custom section…</option>
           </select></div>
         {p.type === "drop" && <div><label className={label}>Drop name</label><input className={input} value={p.drop_name ?? ""} onChange={(e) => set("drop_name", e.target.value)} /></div>}
+        {p.type.startsWith("section:") && <div><label className={label}>Custom section name</label><input className={input} value={p.type.slice(8)} placeholder="e.g. Summer Picks" onChange={(e) => set("type", `section:${e.target.value}`)} /></div>}
         <div><label className={label}>Badge (optional)</label><input className={input} value={p.badge ?? ""} placeholder="New" onChange={(e) => set("badge", e.target.value)} /></div>
         <div className="sm:col-span-2"><label className={label}>Available sizes</label>
           <div className="flex flex-wrap gap-2">

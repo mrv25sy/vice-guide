@@ -1,4 +1,6 @@
+import { Link } from "@tanstack/react-router";
 import { DROP_ACTIVE } from "@/config";
+import { activeDrop } from "@/data/products";
 import { Logo } from "./Logo";
 
 export function Hero() {
@@ -11,7 +13,7 @@ export function Hero() {
       </h1>
       <div className="relative mt-8 flex w-full max-w-sm flex-col gap-3 sm:max-w-none sm:flex-row sm:justify-center">
         <a href="#singles" className="btn btn-primary">Shop Singles</a>
-        {DROP_ACTIVE && <a href="#drops" className="btn btn-ghost">View Drop</a>}
+        {DROP_ACTIVE && activeDrop && <Link to="/drop/$name" params={{ name: activeDrop.name }} className="btn btn-ghost">View Drop</Link>}
       </div>
     </section>
   );

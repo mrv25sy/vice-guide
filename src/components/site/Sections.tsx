@@ -2,7 +2,9 @@ import { Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { cart } from "@/lib/cart";
 import { CURRENCY, DROP_ACTIVE, ORDERING_ENABLED, INSTAGRAM_URL, WHATSAPP_CHANNEL_URL } from "@/config";
-import { activeDrop, bundles, getProduct, products, singleCategories, onSale, finalPrice, type Product } from "@/data/products";
+import { visibleDrops, customSections, banners, resolveImage, sectionAnchor, bundles, getProduct, products, singleCategories, onSale, finalPrice, type Product } from "@/data/products";
+import { DropsCarousel } from "./DropsCarousel";
+import { RatingStars } from "./RatingStars";
 
 const price = (n: number) => new Intl.NumberFormat("en-US", { style: "currency", currency: CURRENCY, maximumFractionDigits: 0 }).format(n);
 
@@ -60,6 +62,7 @@ export function ProductCard({ p }: { p: Product }) {
           <h3 className="min-w-0 break-words text-sm font-medium uppercase tracking-wide"><Link to="/product/$id" params={{ id: p.id }} className="hover:text-primary">{p.name}</Link></h3>
           <PriceTag p={p} className="shrink-0 text-sm" />
         </div>
+        <RatingStars productId={p.id} compact />
         <div className="flex gap-1.5">
           {p.colors.map((c) => <span key={c.name} title={c.name} className="h-3.5 w-3.5 rounded-full border border-border" style={{ background: c.hex }} />)}
         </div>
@@ -86,14 +89,66 @@ const wrap = "mx-auto max-w-7xl px-5 py-20 md:py-28";
 const grid = "grid grid-cols-2 gap-3 md:gap-5 lg:grid-cols-4";
 
 export function DropsSection() {
-  const items = products.filter((p) => p.type === "drop" && p.dropName === activeDrop?.name).slice(0, 4);
-  if (!DROP_ACTIVE || !activeDrop || items.length === 0) return null;
+  if (!DROP_ACTIVE || visibleDrops().length === 0) return null;
   return (
     <section id="drops" className={wrap}>
       <FadeUp>
-        <SectionHead eyebrow="Current drop" title={activeDrop.name} sub={activeDrop.tagline} link="drops" />
-        <div className={grid}>{items.map((p) => <ProductCard key={p.id} p={p} />)}</div>
+        <SectionHead eyebrow="Drops" title="Current drops" />
+        <DropsCarousel />
       </FadeUp>
+    </section>
+  );
+}
+
+/** Custom sections created from the dashboard: products whose type is "section:<Name>". */
+export function CustomSections() {
+  const fromProducts = products.filter((p) => p.type.startsWith("section:") && p.type.length > 8).map((p) => p.type.slice(8));
+  const names = [...new Set([...customSections.map((s) => s.name), ...fromProducts])];
+  return (
+    <>
+      {names.map((n) => (
+        <section key={n} id={sectionAnchor(n)} className={wrap}>
+          <FadeUp>
+            <SectionHead title={n} />
+            {products.some((p) => p.type === `section:${n}`)
+              ? <div className={grid}>{products.filter((p) => p.type === `section:${n}`).map((p) => <ProductCard key={p.id} p={p} />)}</div>
+              : <p className="text-sm text-muted-foreground">New pieces coming soon.</p>}
+          </FadeUp>
+        </section>
+      ))}
+    </>
+  );
+}
+
+export function CrewBanner() {
+  const list = banners.map(resolveImage).filter(Boolean);
+  const [i, setI] = useState(0);
+  const [paused, setPaused] = useState(0);
+  const startX = useRef<number | null>(null);
+  useEffect(() => {
+    if (list.length < 2) return;
+    const t = setInterval(() => setI((n) => (n + 1) % list.length), 5000);
+    return () => clearInterval(t);
+  }, [list.length, paused]);
+  if (list.length === 0) return null;
+  const go = (d: number) => { setI((n) => (n + d + list.length) % list.length); setPaused((p) => p + 1); };
+  return (
+    <section className="relative w-full touch-pan-y select-none overflow-hidden" aria-label="Vice lookbook"
+      onPointerDown={(e) => { startX.current = e.clientX; }}
+      onPointerUp={(e) => { if (startX.current === null) return; const dx = e.clientX - startX.current; startX.current = null; if (Math.abs(dx) > 40) go(dx < 0 ? 1 : -1); }}
+      onPointerCancel={() => { startX.current = null; }}>
+      <div className="flex transition-transform duration-700 ease-out" style={{ transform: `translateX(-${(i % list.length) * 100}%)` }}>
+        {list.map((src, k) => (
+          <img key={k} src={src} alt="Vice crew wearing Vice t-shirts" loading={k === 0 ? "eager" : "lazy"} width={1920} height={710} className="aspect-[2.7/1] w-full shrink-0 object-cover" />
+        ))}
+      </div>
+      {list.length > 1 && (
+        <div className="absolute bottom-3 left-1/2 flex -translate-x-1/2 gap-2">
+          {list.map((_, k) => (
+            <button key={k} type="button" aria-label={`Photo ${k + 1}`} onClick={() => setI(k)} className={`h-1.5 w-6 transition-colors ${k === i % list.length ? "bg-primary" : "bg-foreground/40"}`} />
+          ))}
+        </div>
+      )}
     </section>
   );
 }
