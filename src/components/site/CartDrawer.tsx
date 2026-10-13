@@ -72,7 +72,7 @@ export function CartDrawer() {
   const [payErr, setPayErr] = useState("");
 
   useEffect(() => {
-    loadCatalog().finally(initCart); setForm(loadCustomer()); setHistory(loadHistory());
+    loadCatalog().finally(initCart); setForm({ ...loadCustomer(), address: "" }); setHistory(loadHistory());
     (async () => {
       const { data: u } = await supabase.auth.getUser();
       if (!u.user) return;
