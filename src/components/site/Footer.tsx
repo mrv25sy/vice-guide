@@ -1,17 +1,31 @@
-import { useState } from "react";
+import { Link } from "@tanstack/react-router";
 import { INSTAGRAM_URL, PHONE_NUMBER, WHATSAPP_CHANNEL_URL } from "@/config";
 import { Logo } from "./Logo";
+import { useStoreInfo } from "@/lib/store-info";
 
 const WHATSAPP_CHAT = `https://wa.me/${PHONE_NUMBER.replace(/\D/g, "")}?text=${encodeURIComponent("Hi Vice!")}`;
 
-export function Footer() {
-  const [shipOpen, setShipOpen] = useState(false);
+export function Footer({ hideInfo = false }: { hideInfo?: boolean }) {
+  const info = useStoreInfo();
+  const items = info.items.filter((x) => x.title || x.text);
   return (
+    <>
+    {!hideInfo && !info.hidden && items.length > 0 && <section aria-label="Store info" className="border-t border-border">
+      <div className={`mx-auto grid max-w-7xl gap-8 px-5 py-10 text-center md:px-8 ${["", "", "sm:grid-cols-2", "sm:grid-cols-3", "sm:grid-cols-2 lg:grid-cols-4"][Math.min(items.length, 4)]}`}>
+        {items.map(({ title: t, text: s }, i) => (
+          <div key={i}>
+            <h3 className="text-sm font-semibold uppercase tracking-[0.12em]">{t}</h3>
+            <p className="mt-2 text-[11px] uppercase tracking-[0.2em] text-muted-foreground">{s}</p>
+          </div>
+        ))}
+      </div>
+    </section>}
     <footer className="relative overflow-hidden border-t border-border pt-10">
       <div className="mx-auto flex max-w-7xl flex-col gap-6 px-5 md:flex-row md:items-center md:justify-between md:px-8">
-        <Logo className="h-10 w-10" />
+        <Logo className="h-9 w-5 shrink-0" />
         <div className="flex gap-8">
-          <button onClick={() => setShipOpen((o) => !o)} aria-expanded={shipOpen} className="nav-link">Shipping</button>
+          <Link to="/shipping" className="nav-link">Shipping &amp; FAQ</Link>
+          <Link to="/privacy" className="nav-link">Privacy &amp; Policy</Link>
           <a href={WHATSAPP_CHAT} target="_blank" rel="noopener noreferrer" className="nav-link">Customer Support</a>
         </div>
         <div className="flex gap-3">
@@ -23,21 +37,9 @@ export function Footer() {
           </a>
         </div>
       </div>
-      {shipOpen && (
-        <section id="shipping" className="mx-auto mt-8 max-w-7xl px-5 md:px-8">
-          <div className="border border-border p-5 text-sm">
-            <h3 className="font-display text-lg font-semibold uppercase tracking-wider">Shipping guide</h3>
-            <ul className="mt-3 space-y-2 text-muted-foreground">
-              <li>• We ship to all Syrian governorates.</li>
-              <li>• Orders are prepared within 1–2 days after confirmation.</li>
-              <li>• Delivery usually takes 2–5 days depending on your city.</li>
-              <li>• Shipping cost is confirmed with you on WhatsApp before sending.</li>
-            </ul>
-          </div>
-        </section>
-      )}
       <p className="mx-auto mt-8 max-w-7xl px-5 text-[11px] uppercase tracking-[0.3em] text-muted-foreground md:px-8">© {new Date().getFullYear()} Vice. Street calls, we answer.</p>
       <div aria-hidden className="wordmark">VICE</div>
     </footer>
+    </>
   );
 }

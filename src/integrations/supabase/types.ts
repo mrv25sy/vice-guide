@@ -22,6 +22,7 @@ export type Database = {
           tag: string | null
           title: string
         }
+        ComputedFields: never
         Insert: {
           body: string
           created_at?: string
@@ -47,6 +48,7 @@ export type Database = {
           product_ids: string[]
           sort: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id: string
@@ -67,11 +69,12 @@ export type Database = {
       }
       orders: {
         Row: {
+          access_token: string
           address: string
           created_at: string
           governorate: string
           id: string
-          items: Json
+          items: NonNullable<Json>
           name: string
           notes: string | null
           order_code: string
@@ -80,12 +83,14 @@ export type Database = {
           total: number
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
+          access_token?: string
           address: string
           created_at?: string
           governorate: string
           id?: string
-          items?: Json
+          items?: NonNullable<Json>
           name: string
           notes?: string | null
           order_code: string
@@ -95,11 +100,12 @@ export type Database = {
           user_id?: string | null
         }
         Update: {
+          access_token?: string
           address?: string
           created_at?: string
           governorate?: string
           id?: string
-          items?: Json
+          items?: NonNullable<Json>
           name?: string
           notes?: string | null
           order_code?: string
@@ -114,11 +120,11 @@ export type Database = {
         Row: {
           badge: string | null
           category: string
-          colors: Json
+          colors: NonNullable<Json>
           coming_soon: boolean
           created_at: string
           description: string | null
-          details: Json
+          details: NonNullable<Json>
           drop_name: string | null
           id: string
           images: string[]
@@ -130,14 +136,15 @@ export type Database = {
           sort: number
           type: string
         }
+        ComputedFields: never
         Insert: {
           badge?: string | null
           category?: string
-          colors?: Json
+          colors?: NonNullable<Json>
           coming_soon?: boolean
           created_at?: string
           description?: string | null
-          details?: Json
+          details?: NonNullable<Json>
           drop_name?: string | null
           id: string
           images?: string[]
@@ -152,11 +159,11 @@ export type Database = {
         Update: {
           badge?: string | null
           category?: string
-          colors?: Json
+          colors?: NonNullable<Json>
           coming_soon?: boolean
           created_at?: string
           description?: string | null
-          details?: Json
+          details?: NonNullable<Json>
           drop_name?: string | null
           id?: string
           images?: string[]
@@ -181,6 +188,7 @@ export type Database = {
           phone: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           address?: string | null
           avatar_url?: string | null
@@ -209,6 +217,7 @@ export type Database = {
           updated_at: string
           value: string
         }
+        ComputedFields: never
         Insert: {
           key: string
           updated_at?: string
@@ -227,6 +236,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: Database["public"]["Enums"]["app_role"]
@@ -244,7 +254,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      cancel_order: { Args: { code: string }; Returns: undefined }
+      cancel_order: {
+        Args: { code: string; token: string }
+        Returns: undefined
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -253,7 +266,7 @@ export type Database = {
         Returns: boolean
       }
       order_statuses: {
-        Args: { codes: string[] }
+        Args: { tokens: string[] }
         Returns: {
           order_code: string
           status: string
