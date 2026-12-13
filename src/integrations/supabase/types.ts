@@ -69,7 +69,6 @@ export type Database = {
       }
       orders: {
         Row: {
-          access_token: string
           address: string
           created_at: string
           governorate: string
@@ -85,7 +84,6 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
-          access_token?: string
           address: string
           created_at?: string
           governorate: string
@@ -100,7 +98,6 @@ export type Database = {
           user_id?: string | null
         }
         Update: {
-          access_token?: string
           address?: string
           created_at?: string
           governorate?: string
@@ -254,10 +251,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      cancel_order: {
-        Args: { code: string; token: string }
-        Returns: undefined
-      }
+      cancel_order: { Args: { code: string }; Returns: undefined }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -266,7 +260,7 @@ export type Database = {
         Returns: boolean
       }
       order_statuses: {
-        Args: { tokens: string[] }
+        Args: { codes: string[] }
         Returns: {
           order_code: string
           status: string
