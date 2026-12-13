@@ -34,3 +34,5 @@
 - Signup phone parsing lives in a dedicated schema-backed helper shared by validation and tests; strict input is checked before normalizing account metadata without changing checkout or legacy sign-in handling.
 - Storefront size selectors use src/lib/sizes.ts without altering saved sizes or stock; missing sizes must never be inserted.
 - Share metadata uses src/lib/share-images.ts on leaf routes with self-referencing canonical URLs; product photos come from loader data and the homepage uses the sized Vice logo.
+
+- Quantity selectors and cart writes share src/lib/quantity.ts to prevent limits drifting; numeric displays use the semantic font-numbers token.

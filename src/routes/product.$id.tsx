@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { CURRENCY, INSTAGRAM_URL, ORDERING_ENABLED, PHONE_NUMBER, WHATSAPP_CHANNEL_URL } from "@/config";
 import { cart } from "@/lib/cart";
+import { quantityLimit } from "@/lib/quantity";
 import { coverColor, getProduct, imageName, loadCatalog, LOW_STOCK, onSale, products, stockFor } from "@/data/products";
 import { PriceTag, ProductCard, SoonLock } from "@/components/site/Sections";
 import { RatingStars } from "@/components/site/RatingStars";
@@ -69,7 +70,7 @@ function ProductView() {
   const colorImgs = p.colors.find((c) => c.name === color)?.images;
   const images = colorImgs?.length ? colorImgs : p.images;
   const pickColor = (c: string) => { setColor(c); setImg(0); };
-  const maxQty = Math.min(10, left ?? 10);
+  const maxQty = quantityLimit(left);
   const available = p.inStock && !p.comingSoon && left !== 0;
   const soon = !!p.comingSoon;
   const related = products.filter((x) => x.id !== p.id && (x.category === p.category || x.type === p.type)).slice(0, 4);
@@ -126,7 +127,7 @@ function ProductView() {
             </div>
             <div className="flex flex-wrap gap-2">
               {sortSizes(p.sizes).map((s) => (
-                <button key={s} onClick={() => { setSize(s); setQty((q) => Math.max(1, Math.min(q, sizeLeft(s) ?? 10))); }} className={`h-11 min-w-12 border px-4 text-xs font-semibold uppercase tracking-wider ${sizeLeft(s) === 0 ? "line-through opacity-50" : ""} ${s === size ? "border-primary bg-primary text-primary-foreground" : "border-border hover:border-foreground"}`}>{s}</button>
+                <button key={s} onClick={() => { setSize(s); setQty((q) => Math.max(1, Math.min(q, quantityLimit(sizeLeft(s))))); }} className={`h-11 min-w-12 border px-4 text-xs font-semibold uppercase tracking-wider ${sizeLeft(s) === 0 ? "line-through opacity-50" : ""} ${s === size ? "border-primary bg-primary text-primary-foreground" : "border-border hover:border-foreground"}`}>{s}</button>
               ))}
             </div>
           </div>
@@ -149,7 +150,7 @@ function ProductView() {
             <div className="grid grid-cols-[3.5rem_1fr_3.5rem] items-stretch border border-foreground/70">
               <button onClick={() => setQty(Math.max(1, qty - 1))} disabled={qty <= 1} className="h-14 border-r border-border text-lg transition hover:bg-foreground hover:text-background disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-foreground" aria-label="Less">−</button>
               <div className="flex flex-col items-center justify-center">
-                <span key={qty} className="font-display text-2xl font-semibold leading-none tabular-nums animate-in fade-in slide-in-from-bottom-1">{String(qty).padStart(2, "0")}</span>
+                <span key={qty} className="font-numbers text-2xl font-bold leading-none tabular-nums animate-in fade-in slide-in-from-bottom-1">{String(qty).padStart(2, "0")}</span>
                 <span className="mt-1 text-[9px] uppercase tracking-[.3em] text-muted-foreground">{qty === 1 ? "Piece" : "Pieces"}</span>
               </div>
               <button onClick={() => setQty(Math.min(maxQty, qty + 1))} disabled={qty >= maxQty} className="h-14 border-l border-border text-lg transition hover:bg-foreground hover:text-background disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-foreground" aria-label="More">+</button>

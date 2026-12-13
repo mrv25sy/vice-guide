@@ -2,6 +2,7 @@ import { loadSuggestions, pickSuggestion, useSuggestionsVersion } from "@/data/s
 import { useCallback, useEffect, useState } from "react";
 import { CURRENCY, ORDERING_ENABLED, PHONE_NUMBER } from "@/config";
 import { usePaymentSettings } from "@/lib/store-settings";
+import { MAX_QUANTITY } from "@/lib/quantity";
 import { Check, CheckCircle2, Clock, Download, HelpCircle, Loader, Receipt, Truck, UploadCloud, X, XCircle, Copy, type LucideIcon } from "lucide-react";
 import { ReceiptPrinter, type ReceiptOrder } from "@/components/site/ReceiptPrinter";
 
@@ -584,7 +585,7 @@ export function CartDrawer() {
               <span className="nav-link">{discount ? "Total" : "Subtotal"}</span>
               <span className="text-right">
                 {discount > 0 && <s className="mr-2 text-sm text-muted-foreground">{money(subtotal)}</s>}
-                <span className="font-display text-3xl font-bold leading-none tracking-tight tabular-nums">{money(total)}</span>
+                <span className="font-numbers text-3xl font-bold leading-none tracking-tight tabular-nums">{money(total)}</span>
               </span>
             </div>
             <p className="mt-2 text-xs text-foreground">Pay online and upload your receipt to place the order.</p>
@@ -733,8 +734,8 @@ function Line({ l }: { l: CartLine }) {
           <div className="mt-3 flex items-center justify-between">
             <div className="inline-flex h-8 items-center rounded-full border border-border bg-foreground/5">
               <button onClick={() => cart.setQty(l.key, l.qty - 1)} disabled={l.qty <= 1} className="grid h-8 w-8 place-items-center rounded-full text-sm transition hover:bg-foreground/10 disabled:opacity-30" aria-label="Less">−</button>
-              <span key={l.qty} className="w-6 text-center text-xs font-semibold tabular-nums animate-in fade-in zoom-in-75">{l.qty}</span>
-              <button onClick={() => cart.setQty(l.key, Math.min(10, l.qty + 1))} disabled={l.qty >= 10} className="grid h-8 w-8 place-items-center rounded-full text-sm transition hover:bg-foreground/10 disabled:opacity-30" aria-label="More">+</button>
+              <span key={l.qty} className="w-6 text-center font-numbers text-xs font-semibold tabular-nums animate-in fade-in zoom-in-75">{l.qty}</span>
+              <button onClick={() => cart.setQty(l.key, Math.min(MAX_QUANTITY, l.qty + 1))} disabled={l.qty >= MAX_QUANTITY} className="grid h-8 w-8 place-items-center rounded-full text-sm transition hover:bg-foreground/10 disabled:opacity-30" aria-label="More">+</button>
             </div>
             <button onClick={() => cart.remove(l.key)} className="text-[11px] uppercase tracking-[.2em] text-muted-foreground hover:text-primary">Remove</button>
           </div>

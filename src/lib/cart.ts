@@ -1,5 +1,6 @@
 // Client-side cart store, saved in localStorage. No backend.
 import { useSyncExternalStore } from "react";
+import { clampQuantity } from "@/lib/quantity";
 import { suggestions } from "@/data/suggestions";
 import { bundles, finalPrice, getProduct, stockFor, type Product } from "@/data/products";
 
@@ -63,7 +64,7 @@ function validate(lines: CartLine[]) {
       };
     });
     if (price !== l.unitPrice) notices.push(`The price of ${name} changed to $${price}.`);
-    out.push({ ...l, pieces, unitPrice: price });
+    out.push({ ...l, pieces, unitPrice: price, qty: clampQuantity(l.qty) });
   }
   return { lines: out, notices };
 }
@@ -116,8 +117,8 @@ function addLine(line: Omit<CartLine, "key">) {
   const sig = JSON.stringify([line.kind, line.bundleId, line.pieces, line.suggestionId]);
   const existing = state.lines.find((l) => JSON.stringify([l.kind, l.bundleId, l.pieces, l.suggestionId]) === sig);
   const raw = existing
-    ? state.lines.map((l) => (l === existing ? { ...l, qty: Math.min(10, l.qty + line.qty) } : l))
-    : [...state.lines, { ...line, key: uid() }];
+    ? state.lines.map((l) => (l === existing ? { ...l, qty: clampQuantity(l.qty + line.qty) } : l))
+    : [...state.lines, { ...line, qty: clampQuantity(line.qty), key: uid() }];
   const { lines, merged } = autoBundle(raw);
   set({ lines, open: true, notices: [...new Set(merged)].map((n) => `These items form the ${n} bundle — the bundle price was applied.`) });
 }
@@ -140,7 +141,7 @@ export const cart = {
     addLine({ kind: "single", suggestionId, pieces: [defaultPiece(p, opts.color, opts.size)], qty: 1, unitPrice: sg.price ?? finalPrice(p) });
   },
   setQty(key: string, qty: number) {
-    const { lines, merged } = autoBundle(state.lines.map((l) => (l.key === key ? { ...l, qty: Math.max(1, Math.min(10, qty)) } : l)));
+    const { lines, merged } = autoBundle(state.lines.map((l) => (l.key === key ? { ...l, qty: clampQuantity(qty) } : l)));
     set({ lines, notices: [...new Set(merged)].map((n) => `These items form the ${n} bundle — the bundle price was applied.`) });
   },
   setPiece(key: string, index: number, patch: Partial<Piece>) {
