@@ -41,3 +41,6 @@
 - [x] Admin Drops tab: covers, products, archive, close timer + blur
 - [x] Product star ratings (sign-in required) — needs ratings SQL run on database
 - [x] Crew banner between Drops and Singles
+
+- [ ] Add staged homepage section ordering in Admin Sections and render it on the storefront
+- [ ] Verify ordering, Save/Discard and unchanged default layout without live writes

@@ -5,6 +5,7 @@ import { BANNER_PLACEMENTS, dropClosed, loadCatalog, resolveImage, sectionAnchor
 import { parseSectionHeaders, type SectionHeaderId, type SectionHeader, type SectionHeaders } from "@/data/section-headers";
 import { uploadBannerFiles } from "@/lib/banner-upload";
 import { Button } from "@/components/ui/button";
+import { SECTION_ORDER_KEY, normalizeHomepageOrder, moveHomepageSection } from "@/data/homepage-order";
 
 const input = "h-11 w-full border border-border bg-background px-3 text-sm outline-none focus:border-primary";
 const label = "nav-link mb-1 block";
@@ -146,18 +147,35 @@ export function SectionsTab() {
   const [hidden, setHidden] = useState<string[]>([]);
   const [savedList, setSavedList] = useState<CustomSection[]>([]);
   const [savedHidden, setSavedHidden] = useState<string[]>([]);
+  const [order, setOrder] = useState<string[] | null>(null);
+  const [savedOrder, setSavedOrder] = useState<string[]>([]);
+  const [orderError, setOrderError] = useState("");
   const [headers, setHeaders] = useState<SectionHeaders>(() => parseSectionHeaders(null));
   const [savedHeaders, setSavedHeaders] = useState<SectionHeaders>(() => parseSectionHeaders(null));
   const [moves, setMoves] = useState<Record<string, string | null>>({});
   const [busy, setBusy] = useState(false);
+  const loadOrder = async () => {
+    setOrderError("");
+    try {
+      const { data, error } = await storeClient.from("store_settings").select("value").eq("key", SECTION_ORDER_KEY).maybeSingle();
+      if (error) throw error;
+      const value: unknown = data?.value ? JSON.parse(data.value) : [];
+      if (!Array.isArray(value) || !value.every((id) => typeof id === "string")) throw new Error("Invalid order");
+      setOrder(value); setSavedOrder(value);
+    } catch { setOrderError("Couldn't load the saved section order. No changes have been saved."); }
+  };
   useEffect(() => {
     readSetting<CustomSection[]>("sections_json", []).then((d) => { setList(d); setSavedList(d); });
     readSetting<string[]>("hidden_sections_json", []).then((d) => { setHidden(d); setSavedHidden(d); });
+    void loadOrder();
     readSetting<unknown>("section_headers_json", null).then((d) => { const parsed = parseSectionHeaders(d); setHeaders(parsed); setSavedHeaders(parsed); });
   }, []);
   const toggleHidden = (id: string) => { setMsg(""); setHidden(hidden.includes(id) ? hidden.filter((x) => x !== id) : [...hidden, id]); };
-  if (!list) return <p className="text-sm text-muted-foreground">Loading…</p>;
-  const dirty = JSON.stringify(list) !== JSON.stringify(savedList) || JSON.stringify(hidden) !== JSON.stringify(savedHidden) || JSON.stringify(headers) !== JSON.stringify(savedHeaders) || Object.keys(moves).length > 0;
+  if (orderError) return <div className="space-y-3"><p role="alert" className="text-sm text-destructive">{orderError}</p><Button onClick={() => void loadOrder()}>Reload section order</Button></div>;
+  if (!list || !order) return <p className="text-sm text-muted-foreground">Loading…</p>;
+  const names = [...list.map((s) => s.name), ...rows.filter((p) => p.type.startsWith("section:")).map((p) => p.type.slice(8))];
+  const displayOrder = normalizeHomepageOrder(order, names);
+  const dirty = JSON.stringify(list) !== JSON.stringify(savedList) || JSON.stringify(hidden) !== JSON.stringify(savedHidden) || JSON.stringify(headers) !== JSON.stringify(savedHeaders) || Object.keys(moves).length > 0 || JSON.stringify(order) !== JSON.stringify(savedOrder);
   const sectionOf = (p: P) => (p.id in moves ? moves[p.id] : p.type.startsWith("section:") ? p.type.slice(8) : null);
   const save = (next: CustomSection[]) => { setMsg(""); setList(next); };
   const commit = async () => {
@@ -166,19 +184,44 @@ export function SectionsTab() {
     const e1 = await writeSetting("hidden_sections_json", hidden);
     const e2 = await writeSetting("sections_json", list);
     const e3 = await writeSetting("section_headers_json", headers);
-    if (!e1 && !e2 && !e3) { setSavedList(list); setSavedHidden(hidden); setSavedHeaders(headers); setMoves({}); await load(); }
-    setMsg(e1 || e2 || e3 || "Saved."); setBusy(false);
+    const e4 = await writeSetting(SECTION_ORDER_KEY, displayOrder);
+    if (!e1 && !e2 && !e3 && !e4) { setSavedList(list); setSavedHidden(hidden); setSavedHeaders(headers); setOrder(displayOrder); setSavedOrder(displayOrder); setMoves({}); await load(); }
+    setMsg(e1 || e2 || e3 || e4 || "Saved."); setBusy(false);
   };
-  const discard = () => { setList(savedList); setHidden(savedHidden); setHeaders(savedHeaders); setMoves({}); setMsg("Changes discarded."); };
+  const discard = () => { setList(savedList); setHidden(savedHidden); setHeaders(savedHeaders); setOrder(savedOrder); setMoves({}); setMsg("Changes discarded."); };
   const updateHeader = (id: SectionHeaderId, field: keyof SectionHeader, value: string) => {
     setMsg(""); setHeaders((current) => ({ ...current, [id]: { ...current[id], [field]: value } }));
   };
-  const move = (i: number, d: number) => { const n = [...list]; const j = i + d; if (j < 0 || j >= n.length) return; [n[i], n[j]] = [n[j]!, n[i]!]; save(n); };
+  const move = (i: number, d: number) => {
+    const n = [...list]; const j = i + d;
+    const current = n[i]; const other = n[j];
+    if (!current || !other) return;
+    const nextOrder = [...displayOrder];
+    const from = nextOrder.indexOf(`section:${current.name}`); const to = nextOrder.indexOf(`section:${other.name}`);
+    if (from >= 0 && to >= 0) { nextOrder[from] = `section:${other.name}`; nextOrder[to] = `section:${current.name}`; setOrder(nextOrder); }
+    [n[i], n[j]] = [other, current]; save(n);
+  };
   const upd = (i: number, patch: Partial<CustomSection>) => { setMsg(""); setList(list.map((x, j) => (j === i ? { ...x, ...patch } : x))); };
 
   return (
     <div className="space-y-4">
       <p className="text-sm text-muted-foreground">Show or hide homepage sections, including Bundles (Get the Fit). Hidden sections also disappear from the top menu. Press Save changes to publish your choices.</p>
+      <fieldset disabled={busy} className="glass min-w-0 space-y-2 border border-border p-4">
+        <legend className="nav-link">Homepage order</legend>
+        <p className="mb-3 text-sm text-muted-foreground">Move any custom section above Singles or between other sections. The top of the homepage stays first. Hidden sections keep their place. Press Save changes to publish.</p>
+        <ol className="space-y-2">
+          {displayOrder.map((id, i) => {
+            const name = id.startsWith("section:") ? id.slice(8) : id.startsWith("banner-") ? `Banner photos: ${BANNER_PLACEMENTS.find((b) => `banner-${b.id}` === id)?.label ?? id.slice(7)}` : BUILTIN_SECTIONS.find((b) => b.id === id)?.label ?? id;
+            return <li key={id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 border border-border px-3 py-2">
+              <span className="min-w-0 break-words text-sm">{i + 1}. {name}</span>
+              <span className="flex gap-1">
+                <button type="button" aria-label={`Move ${name} up`} disabled={i === 0} className="btn btn-ghost h-9 px-3 disabled:opacity-30" onClick={() => { setOrder(moveHomepageSection(displayOrder, id, -1)); setMsg(""); }}>↑</button>
+                <button type="button" aria-label={`Move ${name} down`} disabled={i === displayOrder.length - 1} className="btn btn-ghost h-9 px-3 disabled:opacity-30" onClick={() => { setOrder(moveHomepageSection(displayOrder, id, 1)); setMsg(""); }}>↓</button>
+              </span>
+            </li>;
+          })}
+        </ol>
+      </fieldset>
       <div className="glass border border-border p-4">
         <p className="nav-link mb-2">Show on homepage</p>
         <div className="grid gap-2 sm:grid-cols-2">

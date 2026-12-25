@@ -38,6 +38,23 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("explicit admin content saving", () => {
+  it("stages moving a custom section before Singles, discards, and saves only on request", async () => {
+    mocks.saved.set("sections_json", JSON.stringify([{ name: "Winter Basics", showInNav: true }]));
+    render(<SectionsTab />);
+    const up = await screen.findByRole("button", { name: "Move Winter Basics up" });
+    fireEvent.click(up);
+    fireEvent.click(up);
+    expect(mocks.write).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Discard" }));
+    expect(mocks.write).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Save changes" })).toBeDisabled();
+    fireEvent.click(up);
+    fireEvent.click(up);
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    await waitFor(() => expect(mocks.saved.has("homepage_order_json")).toBe(true));
+    const saved = JSON.parse(mocks.saved.get("homepage_order_json") ?? "[]") as string[];
+    expect(saved.indexOf("section:Winter Basics")).toBeLessThan(saved.indexOf("singles"));
+  });
   it("uploads a banner without publishing until Save, then persists it", async () => {
     render(<BannersTab />);
     const upload = await screen.findByLabelText("Add banner photos");

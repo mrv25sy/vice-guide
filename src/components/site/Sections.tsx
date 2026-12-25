@@ -115,12 +115,12 @@ export function DropsSection() {
 }
 
 /** Custom sections created from the dashboard: products whose type is "section:<Name>". */
-export function CustomSections() {
+export function CustomSections({ name }: { name?: string } = {}) {
   const fromProducts = products.filter((p) => p.type.startsWith("section:") && p.type.length > 8).map((p) => p.type.slice(8));
   const names = [...new Set([...customSections.map((s) => s.name), ...fromProducts])];
   return (
     <>
-      {names.filter((n) => !sectionHidden(sectionAnchor(n))).map((n) => {
+      {names.filter((n) => (!name || n === name) && !sectionHidden(sectionAnchor(n))).map((n) => {
         const meta = customSections.find((s) => s.name === n);
         return (
         <section key={n} id={sectionAnchor(n)} className={wrap}>

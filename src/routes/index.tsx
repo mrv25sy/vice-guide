@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useCatalogVersion, useCatalogReady, useCatalogItemsReady, sectionHidden as h } from "@/data/products";
+import { useCatalogVersion, useCatalogReady, useCatalogItemsReady, sectionHidden as h, homepageOrder, customSections, products, type BannerPlacement } from "@/data/products";
+import { normalizeHomepageOrder } from "@/data/homepage-order";
 import { Hero } from "@/components/site/Hero";
 import { StorePlaceholder, CatalogPlaceholder } from "@/components/site/StorePlaceholder";
 import { imageMeta, logoShareImage, pageUrl } from "@/lib/share-images";
@@ -31,23 +32,27 @@ function Index() {
   const v = useCatalogVersion();
   const ready = useCatalogReady();
   const itemsReady = useCatalogItemsReady();
+  const names = [...customSections.map((s) => s.name), ...products.filter((p) => p.type.startsWith("section:")).map((p) => p.type.slice(8))];
+  const order = normalizeHomepageOrder(homepageOrder, names);
+  const renderSection = (id: string) => {
+    if (id.startsWith("banner-")) return !h(id) ? <CrewBanner key={id} placement={id.slice(7) as BannerPlacement} /> : null;
+    if (id.startsWith("section:")) return itemsReady && !h("custom") ? <CustomSections key={id} name={id.slice(8)} /> : null;
+    if (h(id)) return null;
+    switch (id) {
+      case "drops": return itemsReady ? <DropsSection key={id} /> : null;
+      case "singles": return itemsReady ? <SinglesSection key={id} /> : null;
+      case "bundles": return itemsReady ? <BundlesSection key={id} /> : null;
+      case "community": return <CommunitySection key={id} />;
+      case "instagram": return <InstagramSection key={id} />;
+      default: return null;
+    }
+  };
   return (
     <div className="contents">
       {!ready && <StorePlaceholder />}
       <Hero />
-      {!h("banner-after-hero") && <CrewBanner placement="after-hero" />}
       {ready && !itemsReady && (!h("drops") || !h("singles") || !h("custom") || !h("bundles")) && <CatalogPlaceholder />}
-      {itemsReady && !h("drops") && <DropsSection />}
-      {!h("banner-after-drops") && <CrewBanner placement="after-drops" />}
-      {itemsReady && !h("singles") && <SinglesSection />}
-      {!h("banner-after-singles") && <CrewBanner placement="after-singles" />}
-      {itemsReady && !h("custom") && <CustomSections />}
-      {!h("banner-after-sections") && <CrewBanner placement="after-sections" />}
-      {itemsReady && !h("bundles") && <BundlesSection />}
-      {!h("banner-after-bundles") && <CrewBanner placement="after-bundles" />}
-      {!h("community") && <CommunitySection />}
-      {!h("banner-after-community") && <CrewBanner placement="after-community" />}
-      {!h("instagram") && <InstagramSection />}
+      {order.map(renderSection)}
     </div>
   );
 }
