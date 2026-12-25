@@ -1,6 +1,6 @@
 import logo from "@/assets/vice-share.jpg.asset.json";
 
-export const SITE_ORIGIN = "https://crimson-center-mark.lovable.app";
+export const SITE_ORIGIN = "https://vicestore.site";
 export const pageUrl = (path: string) => new URL(path, SITE_ORIGIN).href;
 export function shareImage(src?: string): string | undefined {
   if (!src) return undefined;

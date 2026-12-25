@@ -11,7 +11,7 @@ export type PopupPos = "center" | "top-left" | "top-right" | "bottom-left" | "bo
 export const TICKER_KEY = "ticker_json";
 export const POPUP_KEY = "popup_json";
 
-export const defaultTicker: Ticker = { items: ["Street calls, we answer", "Shipping to all Syrian governorates", "New drop is live"], speed: 28, hidden: false };
+export const defaultTicker: Ticker = { items: [], speed: 28, hidden: false };
 export const defaultPopup: Popup = { enabled: false, eyebrow: "You've got", headline: "10% OFF", text: "Use this code at checkout", coupon: "", button: "Shop now", image: "", delay: 3, position: "center", autoOpen: true, side: "left", size: "md" };
 
 export async function loadExtras(): Promise<{ ticker: Ticker; popup: Popup }> {

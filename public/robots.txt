@@ -13,4 +13,4 @@ Allow: /
 User-agent: *
 Allow: /
 
-Sitemap: https://vv66pok.lovable.app/sitemap.xml
+Sitemap: https://vicestore.site/sitemap.xml

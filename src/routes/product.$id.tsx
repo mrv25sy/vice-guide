@@ -74,12 +74,22 @@ function ProductView() {
   const available = p.inStock && !p.comingSoon && left !== 0;
   const soon = !!p.comingSoon;
   const related = products.filter((x) => x.id !== p.id && (x.category === p.category || x.type === p.type)).slice(0, 4);
+  const colorSelector = p.colors.length > 0 && (
+    <div>
+      <p className="nav-link mb-3">Color — <span className="text-foreground">{color}</span></p>
+      <div className="flex flex-wrap gap-2 p-1">
+        {p.colors.map((c) => (
+          <button key={c.name} type="button" title={c.name} aria-label={c.name} aria-pressed={c.name === color} onClick={() => pickColor(c.name)} className={`swatch h-9 w-9 shrink-0 ${c.name === color ? "swatch-on" : ""} ${c.soldOut ? "opacity-40" : ""}`} style={{ background: c.hex }} />
+        ))}
+      </div>
+    </div>
+  );
 
   return (
     <div className="mx-auto max-w-7xl px-5 py-10 md:py-16">
       <Link to="/" hash="drops" className="nav-link">← Back to shop</Link>
       <div className="mt-6 grid gap-10 md:grid-cols-2">
-        <div>
+        <div className="min-w-0">
           <div className="glass relative aspect-[4/5] overflow-hidden border border-border">
             <img src={images[img] ?? images[0]} alt={p.name} width={768} height={960} className={`h-full w-full object-cover ${soon ? "scale-110 blur-[10px]" : ""}`} />
             {soon && <SoonLock big />}
@@ -87,17 +97,18 @@ function ProductView() {
             {!available && !soon && <span className="absolute right-3 top-3 bg-primary px-2 py-1 text-[10px] font-semibold uppercase tracking-[.2em] text-primary-foreground">Sold out</span>}
             {onSale(p) && <span className="absolute left-3 top-3 bg-destructive px-2 py-1 text-[10px] font-bold uppercase tracking-[.2em] text-destructive-foreground">Sale</span>}
           </div>
-          <div className="mt-3 flex flex-wrap gap-3">
+          <div role="group" aria-label="Product photos" className="mt-3 flex gap-3 overflow-x-auto pb-2">
             {images.map((src, i) => (
-              <button key={i} onClick={() => setImg(i)} aria-label={imageName(src) || `Image ${i + 1}`} className="flex w-16 flex-col items-center gap-1">
+              <button key={i} onClick={() => setImg(i)} aria-label={imageName(src) || `Image ${i + 1}`} className="flex w-16 shrink-0 flex-col items-center gap-1">
                 <span className={`block h-20 w-16 overflow-hidden border ${i === img ? "border-primary" : "border-border"}`}><img src={src} alt="" className={`h-full w-full object-cover ${soon ? "scale-110 blur-[4px]" : ""}`} /></span>
                 {imageName(src) && <span className="w-full truncate text-center text-[10px] uppercase tracking-wider text-muted-foreground">{imageName(src)}</span>}
               </button>
             ))}
           </div>
+          <div className="mt-4 md:hidden">{colorSelector}</div>
         </div>
 
-        <div className="flex flex-col gap-7">
+        <div className="flex min-w-0 flex-col gap-7">
           <div>
             {p.dropName && <p className="nav-link mb-2 text-primary">{p.dropName}</p>}
             <h1 className="font-display text-3xl font-semibold uppercase tracking-tight md:text-5xl">{p.name}</h1>
@@ -111,14 +122,7 @@ function ProductView() {
             )}
           </div>
 
-          {p.colors.length > 0 && <div>
-            <p className="nav-link mb-3">Color — <span className="text-foreground">{color}</span></p>
-            <div className="flex gap-2">
-              {p.colors.map((c) => (
-                <button key={c.name} title={c.name} aria-label={c.name} onClick={() => pickColor(c.name)} className={`swatch h-9 w-9 ${c.name === color ? "swatch-on" : ""} ${c.soldOut ? "opacity-40" : ""}`} style={{ background: c.hex }} />
-              ))}
-            </div>
-          </div>}
+          <div className="hidden md:block">{colorSelector}</div>
 
           <div>
             <div className="mb-3 flex items-center justify-between">

@@ -1,9 +1,9 @@
 import { useExtras } from "@/lib/site-extras";
 
 export function AnnouncementBar() {
-  const { ticker } = useExtras();
+  const { ticker, ready } = useExtras();
   const items = ticker.items.map((t) => t.trim()).filter(Boolean);
-  if (ticker.hidden || items.length === 0) return null;
+  if (!ready || ticker.hidden || items.length === 0) return null;
   const row = [...items, ...items, ...items, ...items];
   return (
     <div className="relative z-50 overflow-hidden border-b border-border bg-background/60 py-2">
