@@ -100,7 +100,7 @@ export function ProductCard({ p }: { p: Product }) {
 }
 
 const wrap = "mx-auto max-w-7xl px-5 py-20 md:py-28";
-const grid = "grid grid-cols-2 gap-x-3 gap-y-10 md:grid-cols-3 md:gap-x-5 md:gap-y-14";
+const grid = "grid grid-cols-2 gap-x-3 gap-y-10 md:grid-cols-3 md:gap-x-5 md:gap-y-14 lg:grid-cols-4";
 
 export function DropsSection() {
   if (!DROP_ACTIVE || visibleDrops().length === 0) return null;
