@@ -4,7 +4,6 @@ import { cart } from "@/lib/cart";
 import { CURRENCY, DROP_ACTIVE, ORDERING_ENABLED, INSTAGRAM_URL, WHATSAPP_CHANNEL_URL } from "@/config";
 import { instaGallery, visibleDrops, customSections, sectionHeaders, sectionHidden, useCatalogVersion, banners, resolveImage, sectionAnchor, bundles, getProduct, products, sortByCategory, onSale, finalPrice, backImage, coverColor, stockFor, type Product, type BannerPlacement, type BannerSize } from "@/data/products";
 import { DropsCarousel } from "./DropsCarousel";
-import { RatingStars } from "./RatingStars";
 import { FavoriteButton } from "./FavoriteButton";
 import { Lock, X } from "lucide-react";
 import { sortSizes } from "@/lib/sizes";
@@ -80,7 +79,6 @@ export function ProductCard({ p }: { p: Product }) {
           {onSale(p) && <span className="text-foreground/90 line-through opacity-90">{price(p.price)}</span>}
           <span className={`text-foreground ${onSale(p) ? "font-bold" : ""}`}>{price(finalPrice(p))}</span>
         </p>
-        <RatingStars productId={p.id} compact />
         {p.colors.length > 0 && (
           <div className="mt-1.5 flex flex-wrap gap-1.5 sm:gap-2.5">
             {p.colors.map((c) => (
