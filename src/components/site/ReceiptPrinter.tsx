@@ -1,9 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { CURRENCY } from "@/config";
+import { useMoney, useMoneyText } from "@/lib/currency";
 
 export type ReceiptOrder = { id: string; date: string; total: number; items: string[]; name?: string; status?: string };
-
-const money = (n: number) => new Intl.NumberFormat("en-US", { style: "currency", currency: CURRENCY, maximumFractionDigits: 0 }).format(n);
 
 /** Simple deterministic barcode bars from the order code. */
 function bars(code: string) {
@@ -13,6 +11,8 @@ function bars(code: string) {
 }
 
 export function ReceiptPrinter({ order, onClose }: { order: ReceiptOrder; onClose: () => void }) {
+  const money = useMoney();
+  const moneyText = useMoneyText();
   const [phase, setPhase] = useState<"printing" | "ready" | "torn">("printing");
   const paperRef = useRef<HTMLDivElement>(null);
   const b = useMemo(() => bars(order.id), [order.id]);
@@ -52,7 +52,7 @@ export function ReceiptPrinter({ order, onClose }: { order: ReceiptOrder; onClos
               {order.name && <div className="flex justify-between"><span>FOR</span><span className="truncate pl-4 uppercase">{order.name}</span></div>}
               <div className="receipt-rule" />
               <ul className="space-y-1">
-                {order.items.map((it, i) => <li key={i} className="break-words">{it}</li>)}
+                {order.items.map((it, i) => <li key={i} className="break-words">{moneyText(it)}</li>)}
               </ul>
               <div className="receipt-rule" />
               <div className="flex items-baseline justify-between text-base font-bold"><span>TOTAL</span><span>{money(order.total)}</span></div>

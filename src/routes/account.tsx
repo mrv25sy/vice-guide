@@ -21,7 +21,7 @@ async function phoneTaken(phone: string, exclude?: string) {
 }
 import { GOVERNORATES } from "@/lib/cart";
 import { StatusBadge, normStatus } from "@/lib/order-status";
-import { CURRENCY } from "@/config";
+import { useMoney } from "@/lib/currency";
 import { useFavorites } from "@/components/site/FavoriteButton";
 import { ProductCard } from "@/components/site/Sections";
 import { getProduct, loadCatalog } from "@/data/products";
@@ -43,7 +43,6 @@ export const Route = createFileRoute("/account")({
   component: AccountPage,
 });
 
-const money = (n: number) => new Intl.NumberFormat("en-US", { style: "currency", currency: CURRENCY, maximumFractionDigits: 0 }).format(n);
 const input = "w-full border border-border bg-background px-3 py-2 text-sm text-foreground";
 
 function AccountPage() {
@@ -248,6 +247,7 @@ type Order = { order_code: string; status: string; total: number; created_at: st
 
 // Orders placed as a guest are remembered on this device; live status comes from the store.
 function DeviceOrders() {
+  const money = useMoney();
   const [list, setList] = useState<{ id: string; date: string; total: number; items: string[]; status: string; token?: string }[]>([]);
   const [live, setLive] = useState<Record<string, string>>({});
   useEffect(() => {
@@ -292,6 +292,7 @@ function Favorites() {
 }
 
 function Profile({ session }: { session: Session }) {
+  const money = useMoney();
   const uid = session.user.id;
   const [p, setP] = useState({ full_name: "", phone: "", governorate: "", address: "", avatar_url: "" });
   const [orders, setOrders] = useState<Order[]>([]);

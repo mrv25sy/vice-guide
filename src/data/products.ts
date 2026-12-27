@@ -9,9 +9,10 @@ import crewBanner from "@/assets/vice-crew-banner.jpg";
 import { parseSectionHeaders } from "./section-headers";
 import { applyHeroValue } from "./hero";
 import { SECTION_ORDER_KEY } from "./homepage-order";
+import { applyCurrencyValue, CURRENCY_KEY } from "@/lib/currency";
 
 /** A color option. Optional photos replace the main photos when picked; optional per-size stock overrides the design's stock. */
-export type Color = { name: string; hex: string; images?: string[] | undefined; sizeStock?: Record<string, number> | undefined; soldOut?: boolean | undefined; cover?: boolean | undefined };
+export type Color = { name: string; hex: string; info?: string | undefined; images?: string[] | undefined; sizeStock?: Record<string, number> | undefined; soldOut?: boolean | undefined; cover?: boolean | undefined };
 /** The color shown on product cards: the one marked as cover, else the first. */
 export const coverColor = (colors: Color[]) => colors.find((c) => c.cover) ?? colors[0];
 export type Product = {
@@ -176,9 +177,10 @@ export function loadCatalog(force = false): Promise<void> {
     const brP = supabase.from("bundles").select("*").order("sort").order("created_at");
     // Query builders are lazy: Promise.all starts both before awaiting settings.
     const catalogP = Promise.all([prP, brP]);
-    const st = await storeClient.from("store_settings").select("key,value").in("key", ["drops_json", "sections_json", "section_headers_json", "banners_json", "instagram_json", "category_order_json", "hidden_sections_json", "bundle_covers_json", "nav_links_json", "hero_json", SECTION_ORDER_KEY]);
+    const st = await storeClient.from("store_settings").select("key,value").in("key", ["drops_json", "sections_json", "section_headers_json", "banners_json", "instagram_json", "category_order_json", "hidden_sections_json", "bundle_covers_json", "nav_links_json", "hero_json", SECTION_ORDER_KEY, CURRENCY_KEY]);
     if (!st.error && st.data) {
       const m = Object.fromEntries((st.data ?? []).map((r) => [r.key, r.value]));
+      applyCurrencyValue(m[CURRENCY_KEY]);
       try { if (m["drops_json"]) drops.splice(0, drops.length, ...(JSON.parse(m["drops_json"]) as Drop[]).map((d) => ({ ...d, cover: resolveImage(d.cover) }))); } catch { /* keep samples */ }
       try { if (m["sections_json"]) customSections.splice(0, customSections.length, ...(JSON.parse(m["sections_json"]) as CustomSection[])); } catch { /* ignore */ }
       try {

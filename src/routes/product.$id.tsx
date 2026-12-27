@@ -1,7 +1,8 @@
 import { createPortal } from "react-dom";
 import { useEffect, useState } from "react";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
-import { CURRENCY, INSTAGRAM_URL, ORDERING_ENABLED, PHONE_NUMBER, WHATSAPP_CHANNEL_URL } from "@/config";
+import { INSTAGRAM_URL, ORDERING_ENABLED, PHONE_NUMBER, WHATSAPP_CHANNEL_URL } from "@/config";
+import { formatMoney } from "@/lib/currency";
 import { cart } from "@/lib/cart";
 import { quantityLimit } from "@/lib/quantity";
 import { coverColor, getProduct, imageName, loadCatalog, LOW_STOCK, onSale, products, stockFor } from "@/data/products";
@@ -14,7 +15,7 @@ import { sortSizes } from "@/lib/sizes";
 import { imageMeta, pageUrl } from "@/lib/share-images";
 import { finalPrice } from "@/data/products";
 
-const price = (n: number) => new Intl.NumberFormat("en-US", { style: "currency", currency: CURRENCY, maximumFractionDigits: 0 }).format(n);
+const price = formatMoney;
 
 export const Route = createFileRoute("/product/$id")({
   loader: async ({ params }) => {
@@ -68,6 +69,7 @@ function ProductView() {
   const left = stockFor(p, size || undefined, color);
   const sizeLeft = (sz: string) => stockFor(p, sz, color);
   const colorImgs = p.colors.find((c) => c.name === color)?.images;
+  const colorInfo = p.colors.find((c) => c.name === color)?.info;
   const images = colorImgs?.length ? colorImgs : p.images;
   const pickColor = (c: string) => { setColor(c); setImg(0); };
   const maxQty = quantityLimit(left);
@@ -82,6 +84,7 @@ function ProductView() {
           <button key={c.name} type="button" title={c.name} aria-label={c.name} aria-pressed={c.name === color} onClick={() => pickColor(c.name)} className={`swatch h-9 w-9 shrink-0 ${c.name === color ? "swatch-on" : ""} ${c.soldOut ? "opacity-40" : ""}`} style={{ background: c.hex }} />
         ))}
       </div>
+      {colorInfo?.trim() && <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-muted-foreground">{colorInfo}</p>}
     </div>
   );
 

@@ -44,3 +44,7 @@
 
 - [ ] Add staged homepage section ordering in Admin Sections and render it on the storefront
 - [ ] Verify ordering, Save/Discard and unchanged default layout without live writes
+
+- [ ] Add manual USD/SYP display controls in Admin Payment without changing USD calculations
+- [ ] Add optional selected-color info in Admin Designs and product pages
+- [ ] Verify currency switching, discounts, pending display, saved settings, and color notes without live writes

@@ -1,6 +1,7 @@
 import { loadSuggestions, pickSuggestion, useSuggestionsVersion } from "@/data/suggestions";
 import { useCallback, useEffect, useState } from "react";
-import { CURRENCY, ORDERING_ENABLED, PHONE_NUMBER } from "@/config";
+import { ORDERING_ENABLED, PHONE_NUMBER } from "@/config";
+import { DEFAULT_CURRENCY, formatMoney, useMoney, useMoneyText } from "@/lib/currency";
 import { usePaymentSettings } from "@/lib/store-settings";
 import { MAX_QUANTITY } from "@/lib/quantity";
 import { Check, CheckCircle2, Clock, Download, HelpCircle, Loader, Receipt, Truck, UploadCloud, X, XCircle, Copy, type LucideIcon } from "lucide-react";
@@ -22,7 +23,7 @@ import {
   cart, GOVERNORATES, initCart, lineTotal, loadCustomer, saveCustomer, useCart,
   emptyCustomer, type CartLine, type Customer, stockProblems } from "@/lib/cart";
 
-const money = (n: number) => new Intl.NumberFormat("en-US", { style: "currency", currency: CURRENCY, maximumFractionDigits: 0 }).format(n);
+const dollars = (n: number) => formatMoney(n, DEFAULT_CURRENCY);
 const PHONE_RE = /^09\d{8}$/;
 
 // Customer-facing order card look per status (light background, colored mark, clear message).
@@ -39,6 +40,8 @@ const CARD: Record<string, { tone: string; icon: LucideIcon; text: string }> = {
 
 
 export function CartDrawer() {
+  const money = useMoney();
+  const moneyText = useMoneyText();
   const s = useCart();
   useShipping();
   const paySet = usePaymentSettings();
@@ -80,7 +83,7 @@ export function CartDrawer() {
     const describe = (i: any): string | null => {
       if (typeof i === "string") return i;
       if (!i || i.kind === "receipt") return null;
-      if (i.kind === "coupon") return `COUPON ${i.code} −${money(Number(i.discount) || 0)}`;
+      if (i.kind === "coupon") return `COUPON ${i.code} −${dollars(Number(i.discount) || 0)}`;
       if (i.kind === "shipping") return `Shipping: ${[i.company, i.branch].filter(Boolean).join(" — ")}`;
       if (i.kind === "bundle") return `${bundles.find((b) => b.id === i.bundleId)?.name ?? "Bundle"} × ${i.qty ?? 1}`;
       const pc = Array.isArray(i.pieces) ? i.pieces[0] : null;
@@ -190,7 +193,7 @@ export function CartDrawer() {
     }
     const r = applyCoupon(c, { now: new Date(), lines: couponLines, customerId: id, usedCodes: used });
     if (r.error) return setCouponMsg(r.error);
-    setCouponCtx({ id, used }); setApplied(c!); setCouponMsg(`Saved ${money(r.discount ?? 0)}`);
+    setCouponCtx({ id, used }); setApplied(c!); setCouponMsg(`Saved ${dollars(r.discount ?? 0)}`);
   };
 
   const update = (k: keyof Customer, v: string) => {
@@ -243,7 +246,7 @@ export function CartDrawer() {
     const branchText = areaText + (form.branch === OTHER_BRANCH ? form.shipDetails.trim() : [form.branch, form.shipDetails.trim()].filter(Boolean).join(" — "));
     const shipLine = `SHIP: ${companyName(form.company)} — ${branchText}`;
     const items = s.lines.map((l) => l.kind === "bundle" ? `${bundles.find((b) => b.id === l.bundleId)?.name ?? "Bundle"} × ${l.qty}` : `${getProduct(l.pieces[0]?.productId ?? "")?.name} (${l.pieces[0]?.size}) × ${l.qty}`);
-    if (applied && discount) items.push(`COUPON ${applied.code} −${money(discount)}`);
+    if (applied && discount) items.push(`COUPON ${applied.code} −${dollars(discount)}`);
     items.push(shipLine);
     const { data: authUser } = await supabase.auth.getUser();
     const token = crypto.randomUUID();
@@ -320,7 +323,7 @@ export function CartDrawer() {
         <div className="flex-1 overflow-y-auto px-4 py-5 sm:px-5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {s.notices.length > 0 && (
             <div className="mb-4 border border-primary/40 bg-primary/10 p-3 text-xs">
-              {s.notices.map((n) => <p key={n}>{n}</p>)}
+              {s.notices.map((n) => <p key={n}>{moneyText(n)}</p>)}
               <button onClick={cart.dismissNotices} className="mt-2 underline underline-offset-4">OK</button>
             </div>
           )}
@@ -392,7 +395,7 @@ export function CartDrawer() {
                         <div className="text-right"><dt className="text-muted-foreground">Placed</dt><dd className="font-semibold">{new Date(o.date).toLocaleDateString(undefined, { day: "numeric", month: "short" })} · {new Date(o.date).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}</dd></div>
                       </dl>
                       <ul className="space-y-1.5 px-4 py-3 text-xs">
-                        {o.items.map((it, i) => <li key={i} className="flex gap-2"><span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-muted-foreground" /><span>{it}</span></li>)}
+                        {o.items.map((it, i) => <li key={i} className="flex gap-2"><span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-muted-foreground" /><span>{moneyText(it)}</span></li>)}
                       </ul>
                       {st === "Canceled" && (
                         <div className="mx-4 mb-3 rounded-lg bg-muted/50 p-3 text-xs text-foreground">
@@ -578,7 +581,7 @@ export function CartDrawer() {
                     )}
                   </div>
                 )}
-                {couponMsg && <p className="mt-1 text-xs text-primary">{couponMsg}</p>}
+                {couponMsg && <p className="mt-1 text-xs text-primary">{moneyText(couponMsg)}</p>}
               </div>
             )}
             <div className="flex items-baseline justify-between">
@@ -648,6 +651,7 @@ function Field({ label, error, children }: { label: string; error?: string | und
 }
 
 function SuggestionTile({ lines }: { lines: CartLine[] }) {
+  const money = useMoney();
   useSuggestionsVersion();
   useEffect(() => { void loadSuggestions(); }, []);
   const ids = lines.flatMap((l) => l.pieces.map((pc) => pc.productId));
@@ -698,6 +702,7 @@ function SuggestionTile({ lines }: { lines: CartLine[] }) {
 }
 
 function Line({ l }: { l: CartLine }) {
+  const money = useMoney();
   const bundle = l.kind === "bundle" ? bundles.find((b) => b.id === l.bundleId) : undefined;
   const first = getProduct(l.pieces[0]?.productId ?? "");
   return (

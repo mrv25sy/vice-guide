@@ -1,4 +1,5 @@
 // Coupons are a JSON list in store_settings (coupons_json); checkout validates them here.
+import { formatMoney } from "@/lib/currency";
 export type Coupon = {
   code: string;
   type: "percent" | "fixed";
@@ -39,7 +40,7 @@ export function applyCoupon(c: Coupon | undefined, ctx: CouponCtx): { discount: 
   if (!items) return { error: "None of your items can use this code." };
   if (c.minItems && items < c.minItems) return { error: `Add at least ${c.minItems} eligible items to use this code.` };
   const all = ctx.lines.reduce((a, l) => a + l.total, 0);
-  if (c.minSpend && all < c.minSpend) return { error: `Spend at least ${c.minSpend} to use this code.` };
+  if (c.minSpend && all < c.minSpend) return { error: `Spend at least ${formatMoney(c.minSpend)} to use this code.` };
   const d = c.type === "percent" ? Math.round((base * Math.min(100, c.value)) / 100) : Math.min(base, c.value);
   return { discount: Math.max(0, d) };
 }

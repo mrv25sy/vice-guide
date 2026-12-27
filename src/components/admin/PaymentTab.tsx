@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { fileToCompactDataUrl, loadPaymentSettings, savePaymentSettings, type PaymentSettings } from "@/lib/store-settings";
+import { DEFAULT_CURRENCY, formatMoney, loadCurrencySettings, saveCurrencySettings, type CurrencySettings } from "@/lib/currency";
+import { PriceInput } from "./PriceInput";
 
 const input = "h-11 w-full border border-border bg-background px-3 text-sm outline-none focus:border-primary";
 const label = "mb-1 block text-xs font-semibold uppercase tracking-wider text-muted-foreground";
@@ -9,6 +11,17 @@ export function PaymentTab() {
   const [s, setS] = useState<PaymentSettings | null>(null);
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
+  const [currency, setCurrency] = useState<CurrencySettings | null>(null);
+  const [rate, setRate] = useState<number | null>(null);
+  const [currencyMsg, setCurrencyMsg] = useState("");
+  const [currencyBusy, setCurrencyBusy] = useState(false);
+  const [currencyError, setCurrencyError] = useState(false);
+  const loadCurrency = async () => {
+    setCurrencyError(false); setCurrencyMsg("");
+    try { const next = await loadCurrencySettings(); setCurrency(next); setRate(next.rate); }
+    catch (error) { setCurrencyError(true); setCurrencyMsg(error instanceof Error ? error.message : "Couldn't load currency settings."); }
+  };
+  useEffect(() => { void loadCurrency(); }, []);
   useEffect(() => { void loadPaymentSettings().then(setS); }, []);
   if (!s) return <p className="text-sm text-muted-foreground">Loading…</p>;
   const upd = (i: number, patch: Partial<PaymentSettings["methods"][number]>) => setS({ ...s, methods: s.methods.map((m, j) => (j === i ? { ...m, ...patch } : m)) });
@@ -19,6 +32,26 @@ export function PaymentTab() {
   };
   return (
     <div className="max-w-2xl space-y-6">
+      <fieldset className="min-w-0 space-y-4 border border-border p-4" disabled={currencyBusy}>
+        <legend className="px-2 text-sm font-semibold uppercase">Storefront currency</legend>
+        {currency ? <>
+          <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={currency.currency === "SYP"} onChange={(e) => setCurrency({ ...currency, currency: e.target.checked ? "SYP" : "USD" })} />Show prices in Syrian pounds (SYP)</label>
+          <div><label className={label}>Syrian pounds per $1</label><PriceInput label="Syrian pounds per $1" className={input} value={rate} onChange={setRate} /></div>
+          <p className="text-sm">Example: $19 → {formatMoney(19, { currency: currency.currency, rate: rate ?? DEFAULT_CURRENCY.rate })}</p>
+          <p className="text-xs text-muted-foreground">Products, bundles, coupons and saved orders remain in dollars. Only customer-facing prices and discounts convert. Turn this off to display dollars again.</p>
+          <button type="button" className="btn btn-primary" disabled={rate == null || !Number.isFinite(rate) || rate <= 0} onClick={async () => {
+            if (rate == null || rate <= 0) return;
+            setCurrencyBusy(true); setCurrencyMsg("");
+            try {
+              const error = await saveCurrencySettings({ ...currency, rate });
+              setCurrencyMsg(error ? `Couldn't save: ${error}` : "Currency saved. Storefront prices now use this setting.");
+            } catch { setCurrencyMsg("Couldn't save currency settings. Please try again."); }
+            finally { setCurrencyBusy(false); }
+          }}>{currencyBusy ? "Saving currency…" : "Save currency settings"}</button>
+        </> : <p className="text-sm text-muted-foreground">{currencyError ? "Currency settings unavailable." : "Loading currency settings…"}</p>}
+        {currencyMsg && <p role="status" className="text-sm text-muted-foreground">{currencyMsg}</p>}
+        {currencyError && <button type="button" className="btn btn-ghost" onClick={() => void loadCurrency()}>Reload currency settings</button>}
+      </fieldset>
       <div>
         <label className={label}>Text above the payment details (optional)</label>
         <textarea className={`${input} h-20 py-2`} value={s.header} placeholder="e.g. Send the exact amount, then upload a screenshot." onChange={(e) => setS({ ...s, header: e.target.value })} />

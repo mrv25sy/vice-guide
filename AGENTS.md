@@ -37,3 +37,4 @@
 - Share metadata uses src/lib/share-images.ts on leaf routes with self-referencing canonical URLs; product photos come from loader data and the homepage uses the sized Vice logo.
 
 - Quantity selectors and cart writes share src/lib/quantity.ts to prevent limits drifting; numeric displays use the semantic font-numbers token.
+- Storefront currency conversion lives in src/lib/currency.ts, sourced from currency_json in the existing store settings; keep admin prices, cart arithmetic, coupon validation and order writes in USD so display conversion cannot alter verified totals.

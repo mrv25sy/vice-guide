@@ -58,6 +58,10 @@ export function ColorsEditor({ colors, sizes, onChange }: { colors: Color[]; siz
             </div>
           </div>
           <div>
+            <label className="mb-1 block text-xs text-muted-foreground" htmlFor={`color-info-${i}`}>Info / note for this color (optional)</label>
+            <textarea id={`color-info-${i}`} className={`${input} h-20 py-2`} value={c.info ?? ""} placeholder="Shown on the product page only when this color is selected." onChange={(e) => upd(i, { info: e.target.value })} />
+          </div>
+          <div>
             <p className="mb-1 text-xs text-muted-foreground">Photos for this color (first photo = card photo, Back photo shows on hover). Remove all colors to use plain photos instead.</p>
             <div className="flex flex-wrap gap-2">
               {(c.images ?? []).map((src, k) => (

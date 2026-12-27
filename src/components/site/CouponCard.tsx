@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { storeClient } from "@/lib/store-client";
 import type { Coupon } from "@/lib/coupons";
+import { useMoney } from "@/lib/currency";
 
 const cache = new Map<string, Promise<Coupon | undefined>>();
 export const lookupCoupon = (code: string) => {
@@ -11,13 +12,14 @@ export const lookupCoupon = (code: string) => {
 
 /** Big, easy-to-copy coupon ticket shown inside inbox messages. */
 export function CouponCard({ code }: { code: string }) {
+  const money = useMoney();
   const [c, setC] = useState<Coupon | undefined>();
   const [copied, setCopied] = useState(false);
   useEffect(() => { void lookupCoupon(code).then(setC); }, [code]);
   const copy = () => { void navigator.clipboard?.writeText(code); setCopied(true); setTimeout(() => setCopied(false), 1500); };
   const fmt = (d: string) => new Date(d).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
   const info: string[] = [];
-  if (c?.minSpend) info.push(`Min spend $${c.minSpend}`);
+  if (c?.minSpend) info.push(`Min spend ${money(c.minSpend)}`);
   if (c?.minItems) info.push(`Min ${c.minItems} items`);
   if (c?.categories?.length) info.push(`On: ${c.categories.join(", ")}`);
   if (c?.oncePerCustomer) info.push("One use per customer");
@@ -28,7 +30,7 @@ export function CouponCard({ code }: { code: string }) {
       <div className="flex items-center justify-between gap-3 p-3">
         <div className="min-w-0">
           <p className="text-[10px] font-semibold uppercase tracking-widest text-primary">
-            {c ? (c.type === "percent" ? `${c.value}% OFF` : `$${c.value} OFF`) : "Coupon"}
+            {c ? (c.type === "percent" ? `${c.value}% OFF` : `${money(c.value)} OFF`) : "Coupon"}
           </p>
           <button onClick={copy} className="block truncate font-mono text-xl font-bold tracking-wider text-foreground">{code}</button>
         </div>

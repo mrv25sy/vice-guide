@@ -1,14 +1,13 @@
 import { Link, useLocation } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { cart } from "@/lib/cart";
-import { CURRENCY, DROP_ACTIVE, ORDERING_ENABLED, INSTAGRAM_URL, WHATSAPP_CHANNEL_URL } from "@/config";
+import { DROP_ACTIVE, ORDERING_ENABLED, INSTAGRAM_URL, WHATSAPP_CHANNEL_URL } from "@/config";
+import { useMoney } from "@/lib/currency";
 import { instaGallery, visibleDrops, customSections, sectionHeaders, sectionHidden, useCatalogVersion, banners, resolveImage, sectionAnchor, bundles, getProduct, products, sortByCategory, onSale, finalPrice, backImage, coverColor, stockFor, type Product, type BannerPlacement, type BannerSize } from "@/data/products";
 import { DropsCarousel } from "./DropsCarousel";
 import { FavoriteButton } from "./FavoriteButton";
 import { Lock, X } from "lucide-react";
 import { sortSizes } from "@/lib/sizes";
-
-const price = (n: number) => new Intl.NumberFormat("en-US", { style: "currency", currency: CURRENCY, maximumFractionDigits: 0 }).format(n);
 
 function FadeUp({ children, className = "" }: { children: ReactNode; className?: string }) {
   return <div className={className}>{children}</div>;
@@ -27,6 +26,7 @@ function SectionHead({ eyebrow, title, link, sub }: { eyebrow?: string; title: s
 }
 
 export function PriceTag({ p, className = "" }: { p: Product; className?: string }) {
+  const price = useMoney();
   if (!onSale(p)) return <span className={`text-muted-foreground ${className}`}>{price(p.price)}</span>;
   return (
     <span className={`inline-flex items-baseline gap-2 ${className}`}>
@@ -50,6 +50,7 @@ export function SoonLock({ big = false }: { big?: boolean }) {
 }
 
 export function ProductCard({ p }: { p: Product }) {
+  const price = useMoney();
   const available = p.inStock && !p.comingSoon;
   const soon = !!p.comingSoon;
   const onHome = useLocation({ select: (l) => l.pathname === "/" });
@@ -205,6 +206,7 @@ export function SinglesSection() {
 }
 
 export function BundlesSection() {
+  const price = useMoney();
   useCatalogVersion();
   const header = sectionHeaders.bundles;
   const [open, setOpen] = useState<string | null>(null);
@@ -243,6 +245,7 @@ export function BundlesSection() {
 }
 
 function BundleModal({ id, onClose }: { id: string; onClose: () => void }) {
+  const price = useMoney();
   const b = bundles.find((x) => x.id === id);
   const [picks, setPicks] = useState<Record<number, string>>({});
   useEffect(() => {
