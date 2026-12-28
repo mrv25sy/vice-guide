@@ -369,14 +369,23 @@ export function CartDrawer() {
               ) : checkedAt ? (
                 <p className="text-[11px] text-muted-foreground">Status checked at {checkedAt}</p>
               ) : null}
-              <div className="flex items-center justify-end gap-2">
-                <label htmlFor="my-orders-filter" className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Filter</label>
-                <select id="my-orders-filter" value={orderFilter} onChange={(e) => setOrderFilter(e.target.value as OrderFilter)} className="h-9 max-w-full rounded-lg border border-border bg-background px-2 text-xs font-semibold outline-none focus:border-primary">
+              <div role="group" aria-label="Filter orders" className="grid grid-cols-3 gap-2">
                   {(["All", "Active", "History"] as const).map((filter) => (
-                    <option key={filter} value={filter}>{filter} ({history.filter((o) => matchesOrderFilter(statusOf(o), filter)).length})</option>
+                    <button
+                      key={filter}
+                      type="button"
+                      aria-pressed={orderFilter === filter}
+                      aria-describedby="my-orders-filter-description"
+                      onClick={() => setOrderFilter(filter)}
+                      className={`flex min-h-11 min-w-0 items-center justify-center gap-1.5 border px-2 py-3 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${orderFilter === filter ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background text-muted-foreground hover:border-primary hover:text-foreground"}`}
+                    >
+                      {filter} <span className="text-[10px]">({history.filter((o) => matchesOrderFilter(statusOf(o), filter)).length})</span>
+                    </button>
                   ))}
-                </select>
               </div>
+              <p id="my-orders-filter-description" className="text-xs text-muted-foreground">
+                {orderFilter === "All" ? "All your orders, active and past." : orderFilter === "Active" ? "Active orders — orders still in progress." : "History of your orders — completed, declined and canceled."}
+              </p>
               {shownOrders.length === 0 ? <p className="text-sm text-muted-foreground">{orderFilter === "All" ? "No orders yet." : orderFilter === "History" ? "No past orders yet. Completed, declined and canceled orders appear here." : "No active orders right now."}</p> : (
                 <ul className="space-y-3">
                   {shownOrders.map((o) => {
