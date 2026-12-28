@@ -1,5 +1,9 @@
 # Roadmap
 
+- [x] Display admin order and receipt amounts in the selected storefront currency, preserving USD storage
+- [x] Show My orders together by default with All/Active/History filtering and finished-status glows
+- [x] Verify these displays with isolated data, without creating or changing live orders (admin display tests and desktop/mobile browser checks passed)
+
 - [x] Replace the full-page storefront spinner with a neutral branded shell and progressive live content
 - [x] Start catalog/settings together, reuse in-flight reads, and refresh in-memory content on navigation/focus/reconnection
 - [x] Verify delayed settings, hidden sections, fresh content and refresh behavior with tests and browser checks (60 tests passed; live and delayed-network Chromium checks passed)

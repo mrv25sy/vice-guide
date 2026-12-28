@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/store-client";
-import { CURRENCY } from "@/config";
+import { useMoney } from "@/lib/currency";
 import { StatusBadge, normStatus } from "@/lib/order-status";
 
 // Admin-only: the orders table only returns rows to the store admin (RLS "admin reads orders"),
@@ -8,10 +8,10 @@ import { StatusBadge, normStatus } from "@/lib/order-status";
 type Row = { id: string; order_code: string; name: string; phone: string; total: number; status: string; created_at: string; items: unknown };
 type Receipt = Row & { image: string };
 
-const money = (n: number) => new Intl.NumberFormat("en-US", { style: "currency", currency: CURRENCY, maximumFractionDigits: 0 }).format(n);
 const FILTERS = ["All", "Pending", "Confirmed"] as const;
 
 export function ReceiptsTab() {
+  const money = useMoney();
   const [list, setList] = useState<Receipt[]>([]);
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>("All");
   const [q, setQ] = useState("");

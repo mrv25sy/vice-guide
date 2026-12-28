@@ -382,6 +382,10 @@ input[type="file"] { max-width: 100%; }
 .swatch { display: inline-block; border-radius: 9999px; box-shadow: 0 0 0 1px color-mix(in oklab, var(--foreground) 15%, transparent); transition: box-shadow .2s; }
 .swatch-on { box-shadow: 0 0 0 2px var(--background), 0 0 0 4px var(--foreground); }
 
+/* Finished customer orders retain status text alongside their static glow. */
+.order-glow-success { border-color: var(--success); box-shadow: 0 0 16px 1px color-mix(in oklab, var(--success) 24%, transparent); }
+.order-glow-danger { border-color: var(--destructive); box-shadow: 0 0 16px 1px color-mix(in oklab, var(--destructive) 24%, transparent); }
+
 /* Promo popup */
 .promo-card { background: radial-gradient(120% 90% at 0% 0%, color-mix(in oklab, var(--primary) 18%, transparent), transparent 60%), color-mix(in oklab, var(--background) 88%, transparent); backdrop-filter: blur(20px); }
 .promo-headline { background: linear-gradient(180deg, var(--foreground), color-mix(in oklab, var(--foreground) 55%, transparent)); background-clip: text; color: transparent; }

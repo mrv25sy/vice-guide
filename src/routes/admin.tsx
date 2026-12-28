@@ -25,6 +25,7 @@ import { FaqTab } from "@/components/admin/FaqTab";
 import { SizeGuidesTab } from "@/components/admin/SizeGuidesTab";
 import { ThemeToggle } from "@/components/site/ThemeToggle";
 import { PriceInput } from "@/components/admin/PriceInput";
+import { useMoney } from "@/lib/currency";
 
 export const Route = createFileRoute("/admin")({
   ssr: false,
@@ -594,6 +595,7 @@ function BundlesTab({ onManageVisibility }: { onManageVisibility: () => void }) 
 const STATUSES = ORDER_STATUSES.filter((s) => s !== "Canceled");
 
 function OrdersTab() {
+  const money = useMoney();
   const [rows, setRows] = useState<OrderRow[]>([]);
   const [filter, setFilter] = useState("All");
   const [drafts, setDrafts] = useState<Record<string, string>>({});
@@ -682,7 +684,7 @@ function OrdersTab() {
             <div key={o.id} className="glass border border-border p-4">
               <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between">
                 <div>
-                  <p className="font-display text-lg font-semibold">{o.order_code} · ${o.total}</p>
+                  <p className="font-display text-lg font-semibold">{o.order_code} · {money(Number(o.total))}</p>
                   <p className="text-xs text-muted-foreground">Ordered {new Date(o.created_at).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}</p>
                   <div className="mt-2"><StatusBadge s={norm(o.status)} /></div>
                   {norm(o.status) === "Canceled" && <p className="mt-1 text-xs font-semibold text-destructive">Customer canceled this order — refund needed. Status is locked.</p>}
@@ -717,7 +719,7 @@ function OrdersTab() {
               {receipt ? <a href={receipt} target="_blank" rel="noopener noreferrer" className="mt-3 block"><img src={receipt} alt="Payment receipt" className="max-h-40 border border-border" /><span className="text-xs underline">Payment receipt — open full</span></a> : <p className="mt-3 text-xs text-destructive">No receipt uploaded</p>}
               <ul className="mt-3 space-y-1 break-words border-t border-border pt-3 text-sm">
                 {items.map((it, i) => (
-                  <li key={i}>{it.qty} × {it.pieces.map((pc) => `${pc.name} (${[pc.color, pc.size].filter(Boolean).join(", ")})`).join(" + ")} — ${it.unitPrice * it.qty}</li>
+                  <li key={i}>{it.qty} × {it.pieces.map((pc) => `${pc.name} (${[pc.color, pc.size].filter(Boolean).join(", ")})`).join(" + ")} — {money(it.unitPrice * it.qty)}</li>
                 ))}
               </ul>
             </div>

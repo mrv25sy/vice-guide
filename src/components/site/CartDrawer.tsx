@@ -14,7 +14,7 @@ const saveHistory = (h: PastOrder[]) => localStorage.setItem(HISTORY_KEY, JSON.s
 import { bundles, getProduct, loadCatalog, finalPrice, stockFor } from "@/data/products";
 import { supabase } from "@/lib/store-client";
 import { storeClient } from "@/lib/store-client";
-import { normStatus } from "@/lib/order-status";
+import { matchesOrderFilter, normStatus, orderGlowClass, type OrderFilter } from "@/lib/order-status";
 import { applyCoupon, customerNumber, type Coupon } from "@/lib/coupons";
 import { OTHER_BRANCH, activeCompanies, areasFor, openAreasFor, branchesFor, companyName, placeState, useShipping } from "@/data/shipping";
 /** The chosen area, or the only area when a governorate has just one. */
@@ -55,8 +55,7 @@ export function CartDrawer() {
   const [history, setHistory] = useState<PastOrder[]>([]);
   const [copied, setCopied] = useState("");
   const [printing, setPrinting] = useState<ReceiptOrder | null>(null);
-  // false = Active tab, true = History tab (finished orders).
-  const [showHidden, setShowHidden] = useState(false);
+  const [orderFilter, setOrderFilter] = useState<OrderFilter>("All");
   const [sentNote, setSentNote] = useState("");
   const [cancelId, setCancelId] = useState("");
   const [receipt, setReceipt] = useState("");
@@ -67,7 +66,7 @@ export function CartDrawer() {
   const [couponCtx, setCouponCtx] = useState<{ id: number | null; used: string[] }>({ id: null, used: [] });
 
   useEffect(() => {
-    const showOrders = () => { setSentNote(""); setShowHidden(false); setStep("history"); cart.open(); };
+    const showOrders = () => { setSentNote(""); setOrderFilter("All"); setStep("history"); cart.open(); };
     window.addEventListener("vice:orders", showOrders);
     return () => window.removeEventListener("vice:orders", showOrders);
   }, []);
@@ -297,7 +296,7 @@ export function CartDrawer() {
     const fromDb = live[o.id];
     return fromDb === "Archived" ? "Pending" : fromDb ?? (checked ? "Missing" : o.status === "Canceled" ? "Canceled" : "Pending");
   };
-  const isFinal = (st: string) => ["Completed", "Delivered", "Declined", "Canceled", "Missing"].includes(st);
+  const shownOrders = history.filter((o) => matchesOrderFilter(statusOf(o), orderFilter));
 
   return (
     <>
@@ -314,7 +313,7 @@ export function CartDrawer() {
           ) : (
             <div className="flex items-center gap-4">
               <h2 className="font-display text-sm font-semibold uppercase tracking-[.2em]">Your cart</h2>
-              <button onClick={() => { setSentNote(""); setShowHidden(false); setStep("history"); }} className="nav-link hover:text-foreground">My orders</button>
+              <button onClick={() => { setSentNote(""); setOrderFilter("All"); setStep("history"); }} className="nav-link hover:text-foreground">My orders</button>
             </div>
           )}
           <button onClick={cart.close} aria-label="Close cart" className="icon-btn"><X size={18} strokeWidth={1.75} /></button>
@@ -370,17 +369,21 @@ export function CartDrawer() {
               ) : checkedAt ? (
                 <p className="text-[11px] text-muted-foreground">Status checked at {checkedAt}</p>
               ) : null}
-              <div className="grid grid-cols-2 border border-border text-[11px] font-semibold uppercase tracking-[.2em]">
-                <button onClick={() => setShowHidden(false)} className={`py-2 ${!showHidden ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}>Active ({history.filter((o) => !isFinal(statusOf(o))).length})</button>
-                <button onClick={() => setShowHidden(true)} className={`py-2 ${showHidden ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}>History ({history.filter((o) => isFinal(statusOf(o))).length})</button>
+              <div className="flex items-center justify-end gap-2">
+                <label htmlFor="my-orders-filter" className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Filter</label>
+                <select id="my-orders-filter" value={orderFilter} onChange={(e) => setOrderFilter(e.target.value as OrderFilter)} className="h-9 max-w-full rounded-lg border border-border bg-background px-2 text-xs font-semibold outline-none focus:border-primary">
+                  {(["All", "Active", "History"] as const).map((filter) => (
+                    <option key={filter} value={filter}>{filter} ({history.filter((o) => matchesOrderFilter(statusOf(o), filter)).length})</option>
+                  ))}
+                </select>
               </div>
-              {history.filter((o) => isFinal(statusOf(o)) === showHidden).length === 0 ? <p className="text-sm text-muted-foreground">{showHidden ? "No past orders yet. Completed, declined and canceled orders appear here." : "No active orders right now."}</p> : (
+              {shownOrders.length === 0 ? <p className="text-sm text-muted-foreground">{orderFilter === "All" ? "No orders yet." : orderFilter === "History" ? "No past orders yet. Completed, declined and canceled orders appear here." : "No active orders right now."}</p> : (
                 <ul className="space-y-3">
-                  {history.filter((o) => isFinal(statusOf(o)) === showHidden).map((o) => {
+                  {shownOrders.map((o) => {
                     const st = statusOf(o);
                     const canCancel = st === "Pending";
                     return (
-                    <li key={o.id + o.date} className="overflow-hidden rounded-xl border border-border bg-card">
+                    <li key={o.id + o.date} className={`overflow-hidden rounded-xl border border-border bg-card ${orderGlowClass(st)}`}>
                       {(() => { const c = CARD[st] ?? CARD["Pending"]!; const Ic = c.icon; return (
                       <div className="flex items-center gap-3 px-4 pt-4">
                         <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-full border border-current/30 ${c.tone}`}><Ic size={18} strokeWidth={1.5} /></span>

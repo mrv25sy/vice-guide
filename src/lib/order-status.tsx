@@ -11,6 +11,17 @@ export const STATUS_STYLE: Record<string, { cls: string; icon: LucideIcon }> = {
   Canceled: { cls: "border-red-500 text-red-600", icon: XCircle },
 };
 export const normStatus = (s: string) => { const n = s.charAt(0).toUpperCase() + s.slice(1).toLowerCase(); return n === "Delivered" ? "Completed" : n; };
+export type OrderFilter = "All" | "Active" | "History";
+export function matchesOrderFilter(status: string, filter: OrderFilter) {
+  const finished = ["Completed", "Declined", "Canceled", "Missing"].includes(normStatus(status));
+  return filter === "All" || (filter === "History" ? finished : !finished);
+}
+export function orderGlowClass(status: string) {
+  const normalized = normStatus(status);
+  if (normalized === "Completed") return "order-glow-success";
+  if (normalized === "Canceled" || normalized === "Declined") return "order-glow-danger";
+  return "";
+}
 export function StatusBadge({ s }: { s: string }) {
   const st = STATUS_STYLE[s] ?? { cls: "border-border text-muted-foreground", icon: Circle };
   const Ic = st.icon;
